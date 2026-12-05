@@ -1,0 +1,32 @@
+# C9+ API foundation
+
+This directory establishes the business-data migration and API contract for the C9+ product. It is deliberately separate from PeerTube's application server.
+
+## Ownership boundaries
+
+- C9+ owns users' product-facing catalogue, rights, availability, approvals, plans, payments, entitlements, watchlists and playback grants.
+- PeerTube owns ingest/transcoding and media-engine records. Its video ID is an external asset reference, never the C9+ title ID.
+- PeerTube keeps its own PostgreSQL and Redis. This migration targets the existing C9 Supabase PostgreSQL project only after its identity and current schema have been verified.
+- Never expose Supabase service-role credentials, PeerTube admin tokens, storage secrets or payment webhook secrets to either browser app.
+
+## Migration
+
+Review `supabase/migrations/0001_c9plus_core.sql` with the database owner, take a backup, then apply through the Supabase CLI to the intended development project. Do not apply directly to production. Confirm that the existing C9 Auth project and database are the intended shared identity/data environment first.
+
+The migration includes workspaces, memberships, profiles, titles, seasons, episodes, providers, media asset references, rights, availability, editorial reviews, viewer watchlists/history, playback session records and audit logs. Row-level security is enabled on all tables. Playback session records intentionally have no browser-role policy.
+
+## API service implementation gates
+
+Before wiring a live API:
+1. Verify the actual Supabase project URL, project ref, auth issuer and current schema with the project owner.
+2. Use a server-side Supabase client only for privileged operations; validate the caller JWT on every request.
+3. Derive workspace roles from database memberships, never from client-supplied role claims.
+4. Implement explicit transition commands for `draft → ingesting → processing → metadata_review → rights_review → editorial_review → approved → scheduled → published`. A reviewer cannot grant rights, and a partner cannot publish.
+5. Require a rights-manager check for territory, platform and time window before editorial approval can advance to publication.
+6. Write every approval, rejection, schedule, publication, takedown and rights change to the audit log in the same transaction as the state change.
+7. Keep playback grant and PeerTube adapter server-side. Protect master manifests, child playlists and segments; signed manifest URLs alone are not sufficient.
+8. Add integration tests against an isolated Supabase project, including cross-workspace access denial, partner isolation, reviewer/editor role separation and revoked/expired playback.
+
+## Current status
+
+Schema proposal only. No Supabase project has been inspected or modified, no API is deployed, and no real authentication or playback endpoint is exposed yet.
