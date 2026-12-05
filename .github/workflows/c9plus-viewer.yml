@@ -1,0 +1,29 @@
+name: C9+ Viewer
+
+on:
+  pull_request:
+    paths:
+      - "apps/c9plus-viewer/**"
+      - ".github/workflows/c9plus-viewer.yml"
+  push:
+    branches:
+      - "c9plus/foundation-blueprint"
+    paths:
+      - "apps/c9plus-viewer/**"
+      - ".github/workflows/c9plus-viewer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/c9plus-viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
