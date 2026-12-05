@@ -51,7 +51,7 @@ async function loadAvailableTitles(client, { territory, platform, limit, titleId
   const ids = titles.map(title => title.id)
   const [rightsResult, availabilityResult] = await Promise.all([
     client.from('c9plus_rights')
-      .select('title_id,territory_codes,platforms,starts_at,ends_at,verified_at')
+      .select('title_id,territory_codes,platforms,starts_at,ends_at,verified_at,verified_by')
       .in('title_id', ids),
     client.from('c9plus_availability')
       .select('title_id,territory_codes,platforms,starts_at,ends_at')
