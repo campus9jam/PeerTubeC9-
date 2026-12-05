@@ -91,7 +91,9 @@ const server = http.createServer(async (request, response) => {
 
   if (request.method === 'GET' && url.pathname === '/ready') {
     try {
-      await getSupabase()
+      const client = await getSupabase()
+      const { error } = await client.from('c9plus_workspaces').select('id').limit(1)
+      if (error) throw error
       return send(response, 200, { status: 'ready', service: 'c9plus-api' }, origin)
     } catch {
       return send(response, 503, { status: 'not_ready', service: 'c9plus-api' }, origin)
