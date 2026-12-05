@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/c9plus-viewer/**"
       - "apps/c9plus-studio/**"
+      - "apps/c9plus-api/**"
       - ".github/workflows/c9plus-viewer.yml"
   push:
     branches:
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [c9plus-viewer, c9plus-studio]
+        app: [c9plus-viewer, c9plus-studio, c9plus-api]
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
