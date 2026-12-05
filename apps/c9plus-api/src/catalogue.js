@@ -17,6 +17,7 @@ export function isTitleAvailable(titleId, rights, availability, { territory, pla
   const verifiedRights = rights.some(row =>
     row.title_id === titleId
     && row.verified_at
+    && row.verified_by
     && matchesScope(row, territory, platform)
     && isWithinWindow(row, now)
   )
