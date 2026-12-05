@@ -27,11 +27,11 @@ test('wildcard scopes work only with active, verified rights and availability', 
 })
 
 test('catalogue request validates territory, platform and bounded page size', () => {
-  assert.deepEqual(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=ng&platform=web&limit=10')), { territory: 'NG', platform: 'web', limit: 10 })
+  assert.deepEqual(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=ng&platform=web&limit=10')), { territory: 'NG', platform: 'web', contentType: undefined, limit: 10 })
   assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?platform=web')).error)
   assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NGA&platform=web')).error)
   assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=browser')).error)
-  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&limit=1000')).error)
+  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&limit=1000')).error)\n  assert.equal(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&type=film')).contentType, 'film')\n  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&type=invalid')).error)
 })
 
 test('viewer serialization never exposes internal engine or rights fields', () => {
