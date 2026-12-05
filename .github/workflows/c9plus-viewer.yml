@@ -1,15 +1,17 @@
-name: C9+ Viewer
+name: C9+ Frontends
 
 on:
   pull_request:
     paths:
       - "apps/c9plus-viewer/**"
+      - "apps/c9plus-studio/**"
       - ".github/workflows/c9plus-viewer.yml"
   push:
     branches:
       - "c9plus/foundation-blueprint"
     paths:
       - "apps/c9plus-viewer/**"
+      - "apps/c9plus-studio/**"
       - ".github/workflows/c9plus-viewer.yml"
 
 permissions:
@@ -18,9 +20,13 @@ permissions:
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [c9plus-viewer, c9plus-studio]
     defaults:
       run:
-        working-directory: apps/c9plus-viewer
+        working-directory: apps/${{ matrix.app }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
