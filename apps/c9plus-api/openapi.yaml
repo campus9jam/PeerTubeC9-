@@ -1,0 +1,137 @@
+openapi: 3.1.0
+info:
+  title: C9+ Business API
+  version: 0.1.0
+  description: >
+    Initial contract for the C9+ product layer. PeerTube remains a private
+    media-engine dependency; clients must not call its admin API directly.
+servers:
+  - url: https://api.c9plus.example
+    description: Placeholder only; production domain is not provisioned.
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Service health
+      responses:
+        "200":
+          description: Service is healthy
+  /v1/catalogue:
+    get:
+      summary: Browse published catalogue
+      parameters:
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [film, series, documentary, comedy, live, other]
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Published titles available to the caller's territory and platform
+        "401":
+          description: Authentication required when personalized fields are requested
+  /v1/titles/{titleId}:
+    get:
+      summary: Get published title details
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      responses:
+        "200":
+          description: Title details and viewer-safe metadata
+        "404":
+          description: Not found or unavailable
+  /v1/me/watchlist:
+    get:
+      summary: Read current viewer watchlist
+      responses:
+        "200":
+          description: Current viewer's watchlist
+    post:
+      summary: Add a published title to the current viewer's watchlist
+      responses:
+        "201":
+          description: Added
+  /v1/me/history:
+    get:
+      summary: Read current viewer watch history
+      responses:
+        "200":
+          description: Current viewer's history
+    put:
+      summary: Update progress for an authorized asset
+      responses:
+        "204":
+          description: Progress updated
+  /v1/playback/sessions:
+    post:
+      summary: Request a short-lived playback session
+      description: >
+        Server checks entitlement, territory, platform, rights window, asset
+        readiness, concurrency and account status. Returns a short-lived
+        playback gateway URL; never returns a PeerTube admin token.
+      responses:
+        "201":
+          description: Playback session granted
+        "403":
+          description: Not entitled or unavailable
+        "404":
+          description: Title or asset not found
+        "429":
+          description: Concurrent stream limit reached
+  /v1/studio/titles:
+    post:
+      summary: Create a draft title
+      description: Requires an editor or higher workspace role.
+      responses:
+        "201":
+          description: Draft created
+        "403":
+          description: Insufficient role
+  /v1/studio/titles/{titleId}/submit:
+    post:
+      summary: Submit a title for rights and editorial workflow
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      responses:
+        "202":
+          description: Submission queued
+        "409":
+          description: Invalid workflow state
+  /v1/studio/reviews/{reviewId}/decision:
+    post:
+      summary: Record a human editorial decision
+      description: Requires assigned reviewer or workspace reviewer/admin role. Partner accounts cannot decide.
+      responses:
+        "200":
+          description: Decision recorded and audited
+        "403":
+          description: Insufficient role
+        "409":
+          description: Review is no longer pending
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TitleId:
+      in: path
+      name: titleId
+      required: true
+      schema:
+        type: string
+        format: uuid
