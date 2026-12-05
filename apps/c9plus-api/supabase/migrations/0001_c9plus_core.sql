@@ -260,6 +260,60 @@ for each row execute function public.c9plus_set_updated_at();
 create trigger c9plus_assets_updated_at before update on public.c9plus_assets
 for each row execute function public.c9plus_set_updated_at();
 
+-- Prevent browser-side staff edits from jumping a title into an approved or
+-- published state. Trusted API operations and the constrained editorial RPC
+-- run under a database owner/service role and must still satisfy release gates.
+create or replace function public.c9plus_guard_title_status()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.status is distinct from old.status then
+    if current_user not in ('postgres', 'service_role') then
+      raise exception 'title status changes must use trusted C9+ workflow operations' using errcode = '42501';
+    end if;
+
+    if new.status = 'published' then
+      if old.status <> 'scheduled'
+        or not exists (
+          select 1 from public.c9plus_editorial_reviews r
+          where r.title_id = old.id and r.decision = 'approved'
+        )
+        or not exists (
+          select 1 from public.c9plus_rights rights
+          where rights.title_id = old.id
+            and rights.verified_at is not null
+            and rights.verified_by is not null
+            and rights.starts_at <= now()
+            and (rights.ends_at is null or rights.ends_at > now())
+        )
+        or not exists (
+          select 1 from public.c9plus_availability a
+          where a.title_id = old.id
+            and a.starts_at <= now()
+            and (a.ends_at is null or a.ends_at > now())
+        ) then
+        raise exception 'publication requires scheduled state, approved editorial review, verified active rights and an active availability window' using errcode = '23514';
+      end if;
+    end if;
+
+    if new.status = 'scheduled' and old.status <> 'approved' then
+      raise exception 'only an approved title can be scheduled' using errcode = '23514';
+    end if;
+
+    if new.status = 'approved' and old.status <> 'editorial_review' then
+      raise exception 'only a title in editorial review can be approved' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+create trigger c9plus_titles_guard_status
+before update of status on public.c9plus_titles
+for each row execute function public.c9plus_guard_title_status();
+
 alter table public.c9plus_workspaces enable row level security;
 alter table public.c9plus_profiles enable row level security;
 alter table public.c9plus_memberships enable row level security;
@@ -380,7 +434,14 @@ for select to authenticated
 using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)));
 create policy c9plus_reviews_submit on public.c9plus_editorial_reviews
 for insert to authenticated
-with check (submitted_by = (select auth.uid()) and exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)));
+with check (
+  submitted_by = (select auth.uid())
+  and assigned_to is null
+  and decision = 'pending'
+  and decided_by is null
+  and decided_at is null
+  and exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id))
+);
 -- Decisions are made through a constrained RPC below, not unrestricted row updates.
 -- RLS intentionally has no UPDATE policy on editorial reviews.
 create or replace function public.c9plus_decide_editorial_review(
