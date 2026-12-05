@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { isTitleAvailable, parseCatalogueRequest, toViewerTitle } from '../src/catalogue.js'
 
 const now = Date.parse('2026-12-05T12:00:00.000Z')
-const rights = [{ title_id: 'title-1', territory_codes: ['NG'], platforms: ['web'], starts_at: '2026-01-01T00:00:00Z', ends_at: null, verified_at: '2026-01-01T00:00:00Z' }]
+const rights = [{ title_id: 'title-1', territory_codes: ['NG'], platforms: ['web'], starts_at: '2026-01-01T00:00:00Z', ends_at: null, verified_at: '2026-01-01T00:00:00Z', verified_by: 'rights-manager-1' }]
 const availability = [{ title_id: 'title-1', territory_codes: ['NG'], platforms: ['web'], starts_at: '2026-01-01T00:00:00Z', ends_at: null }]
 
 test('title is available only when verified rights and publication window both match', () => {
@@ -15,6 +15,7 @@ test('title is available only when verified rights and publication window both m
 test('missing, expired or unverified rights deny catalogue visibility', () => {
   assert.equal(isTitleAvailable('title-1', [], availability, { territory: 'NG', platform: 'web', now }), false)
   assert.equal(isTitleAvailable('title-1', [{ ...rights[0], verified_at: null }], availability, { territory: 'NG', platform: 'web', now }), false)
+  assert.equal(isTitleAvailable('title-1', [{ ...rights[0], verified_by: null }], availability, { territory: 'NG', platform: 'web', now }), false)
   assert.equal(isTitleAvailable('title-1', [{ ...rights[0], ends_at: '2026-12-01T00:00:00Z' }], availability, { territory: 'NG', platform: 'web', now }), false)
   assert.equal(isTitleAvailable('title-1', rights, [{ ...availability[0], ends_at: '2026-12-01T00:00:00Z' }], { territory: 'NG', platform: 'web', now }), false)
 })
