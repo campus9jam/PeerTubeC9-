@@ -28,6 +28,9 @@ test('role boundaries and human editorial decisions are explicit', () => {
   assert.ok(sql.includes("'reviewer'"))
   assert.ok(sql.includes('decided_by uuid references auth.users(id)'))
   assert.ok(sql.includes('verified_by uuid references auth.users(id)'))
+  assert.ok(sql.includes('c9plus_guard_title_status'))
+  assert.ok(sql.includes('trusted C9+ workflow operations'))
+  assert.ok(sql.includes('c9plus_decide_editorial_review'))
 })
 
 test('API contract includes playback and editorial controls', () => {
