@@ -419,10 +419,19 @@ with check (
 create policy c9plus_rights_staff_read on public.c9plus_rights
 for select to authenticated
 using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)));
-create policy c9plus_rights_managers_write on public.c9plus_rights
-for all to authenticated
+create policy c9plus_rights_managers_insert on public.c9plus_rights
+for insert to authenticated
+with check (
+  exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[]))
+  and (verified_at is null or (verified_at <= now() and verified_by = (select auth.uid())))
+);
+create policy c9plus_rights_managers_update on public.c9plus_rights
+for update to authenticated
 using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])))
-with check (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])));
+with check (
+  exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[]))
+  and (verified_at is null or (verified_at <= now() and verified_by = (select auth.uid())))
+);
 
 create policy c9plus_availability_staff_all on public.c9plus_availability
 for all to authenticated
