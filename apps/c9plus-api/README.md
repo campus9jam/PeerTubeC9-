@@ -9,6 +9,23 @@ This directory establishes the business-data migration and API contract for the 
 - PeerTube keeps its own PostgreSQL and Redis. This migration targets the existing C9 Supabase PostgreSQL project only after its identity and current schema have been verified.
 - Never expose Supabase service-role credentials, PeerTube admin tokens, storage secrets or payment webhook secrets to either browser app.
 
+## Run the read-only API locally
+
+```bash
+cd apps/c9plus-api
+cp .env.example .env
+# Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and allowed browser origins.
+npm install
+npm start
+```
+
+- `GET /health` is a liveness check.
+- `GET /ready` verifies server credentials and database connectivity.
+- `GET /v1/catalogue?territory=NG&platform=web&limit=20` returns only published titles with a matching active availability window and verified active rights.
+- `GET /v1/titles/{uuid}?territory=NG&platform=web` returns one viewer-safe title if currently available.
+
+The first API slice is intentionally read-only. It does not return PeerTube asset IDs, playback URLs, license evidence, service credentials or entitlement claims. The server uses the service-role key only on the server and filters catalogue results by territory, platform, verification and time windows. Configure exact CORS origins; do not use a wildcard in production.
+
 ## Migration
 
 Review `supabase/migrations/0001_c9plus_core.sql` with the database owner, take a backup, then apply through the Supabase CLI to the intended development project. Do not apply directly to production. Confirm that the existing C9 Auth project and database are the intended shared identity/data environment first.
