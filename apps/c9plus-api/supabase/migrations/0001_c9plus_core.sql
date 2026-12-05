@@ -312,10 +312,55 @@ create policy c9plus_providers_staff_all on public.c9plus_providers
 for all to authenticated
 using (public.c9plus_has_workspace_role(workspace_id))
 with check (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
-create policy c9plus_assets_staff_all on public.c9plus_assets
+-- Internal staff can inspect/manage workspace assets. Partners are isolated to
+-- assets explicitly attributed to their own provider record.
+create policy c9plus_assets_staff_read on public.c9plus_assets
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_titles t
+  where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+));
+create policy c9plus_assets_staff_write on public.c9plus_assets
 for all to authenticated
-using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)))
-with check (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','partner']::public.c9plus_member_role[])));
+using (exists (
+  select 1 from public.c9plus_titles t
+  where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+))
+with check (exists (
+  select 1 from public.c9plus_titles t
+  where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+));
+create policy c9plus_partner_assets_read on public.c9plus_assets
+for select to authenticated
+using (exists (
+  select 1
+  from public.c9plus_titles t
+  join public.c9plus_memberships m on m.workspace_id = t.workspace_id
+  where t.id = title_id
+    and m.user_id = (select auth.uid())
+    and m.role = 'partner'
+    and m.partner_id = provider_id
+    and provider_id is not null
+));
+create policy c9plus_partner_assets_submit on public.c9plus_assets
+for insert to authenticated
+with check (
+  state = 'created'
+  and peertube_video_id is null
+  and exists (
+    select 1
+    from public.c9plus_titles t
+    join public.c9plus_memberships m on m.workspace_id = t.workspace_id
+    where t.id = title_id
+      and m.user_id = (select auth.uid())
+      and m.role = 'partner'
+      and m.partner_id = provider_id
+      and provider_id is not null
+  )
+);
 
 create policy c9plus_rights_staff_read on public.c9plus_rights
 for select to authenticated
@@ -336,10 +381,102 @@ using (exists (select 1 from public.c9plus_titles t where t.id = title_id and pu
 create policy c9plus_reviews_submit on public.c9plus_editorial_reviews
 for insert to authenticated
 with check (submitted_by = (select auth.uid()) and exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)));
-create policy c9plus_reviews_assigned_update on public.c9plus_editorial_reviews
-for update to authenticated
-using (assigned_to = (select auth.uid()) or exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','reviewer']::public.c9plus_member_role[])))
-with check (assigned_to = (select auth.uid()) or exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','reviewer']::public.c9plus_member_role[])));
+-- Decisions are made through a constrained RPC below, not unrestricted row updates.
+-- RLS intentionally has no UPDATE policy on editorial reviews.
+create or replace function public.c9plus_decide_editorial_review(
+  target_review_id uuid,
+  new_decision public.c9plus_review_decision,
+  decision_feedback text default null
+)
+returns public.c9plus_editorial_reviews
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  current_user_id uuid := auth.uid();
+  review_row public.c9plus_editorial_reviews;
+  title_workspace_id uuid;
+begin
+  if current_user_id is null then
+    raise exception 'authentication required' using errcode = '28000';
+  end if;
+  if new_decision = 'pending' then
+    raise exception 'cannot decide a review as pending' using errcode = '22023';
+  end if;
+
+  select r.* into review_row
+  from public.c9plus_editorial_reviews r
+  where r.id = target_review_id
+  for update;
+  if not found then
+    raise exception 'review not found' using errcode = 'P0002';
+  end if;
+  if review_row.decision <> 'pending' then
+    raise exception 'review is no longer pending' using errcode = '40001';
+  end if;
+
+  select t.workspace_id into title_workspace_id
+  from public.c9plus_titles t
+  where t.id = review_row.title_id;
+
+  if not exists (
+    select 1 from public.c9plus_memberships m
+    where m.workspace_id = title_workspace_id
+      and m.user_id = current_user_id
+      and m.role in ('owner','admin','reviewer')
+      and (review_row.assigned_to is null or review_row.assigned_to = current_user_id)
+  ) then
+    raise exception 'reviewer role required or review assigned to another user' using errcode = '42501';
+  end if;
+
+  if new_decision = 'approved' and not exists (
+    select 1 from public.c9plus_rights rights
+    where rights.title_id = review_row.title_id
+      and rights.verified_at is not null
+      and rights.verified_by is not null
+      and rights.starts_at <= now()
+      and (rights.ends_at is null or rights.ends_at > now())
+  ) then
+    raise exception 'verified active rights are required before editorial approval' using errcode = '23514';
+  end if;
+
+  update public.c9plus_editorial_reviews
+  set decision = new_decision,
+      feedback = decision_feedback,
+      decided_by = current_user_id,
+      decided_at = now()
+  where id = target_review_id
+  returning * into review_row;
+
+  if new_decision = 'approved' then
+    update public.c9plus_titles
+    set status = 'approved', updated_at = now()
+    where id = review_row.title_id and status = 'editorial_review';
+  elsif new_decision = 'changes_requested' then
+    update public.c9plus_titles
+    set status = 'changes_requested', updated_at = now()
+    where id = review_row.title_id and status = 'editorial_review';
+  elsif new_decision = 'rejected' then
+    update public.c9plus_titles
+    set status = 'rejected', updated_at = now()
+    where id = review_row.title_id and status = 'editorial_review';
+  end if;
+
+  insert into public.c9plus_audit_logs (
+    workspace_id, actor_user_id, action, entity_type, entity_id, details
+  ) values (
+    title_workspace_id, current_user_id, 'editorial_review.' || new_decision::text,
+    'editorial_review', review_row.id,
+    jsonb_build_object('title_id', review_row.title_id, 'feedback', decision_feedback)
+  );
+
+  return review_row;
+end;
+$;
+
+revoke all on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) from public;
+grant execute on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) to authenticated;
 
 create policy c9plus_watchlists_self on public.c9plus_watchlists
 for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
