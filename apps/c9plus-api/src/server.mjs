@@ -36,14 +36,14 @@ function send(response, status, payload, origin) {
   response.end(JSON.stringify(payload))
 }
 
-async function loadAvailableTitles(client, { territory, platform, limit, titleId }) {
+async function loadAvailableTitles(client, { territory, platform, contentType, limit, titleId }) {
   let titleQuery = client.from('c9plus_titles')
     .select('id,slug,title,synopsis,content_type,release_year,runtime_seconds,poster_url,hero_art_url,original_language')
     .eq('status', 'published')
     .order('published_at', { ascending: false })
     .limit(limit)
 
-  if (titleId) titleQuery = titleQuery.eq('id', titleId)
+  if (titleId) titleQuery = titleQuery.eq('id', titleId)\n  if (contentType) titleQuery = titleQuery.eq('content_type', contentType)
   const { data: titles, error: titleError } = await titleQuery
   if (titleError) throw titleError
   if (!titles?.length) return []
