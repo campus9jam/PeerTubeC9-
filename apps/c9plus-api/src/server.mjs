@@ -37,34 +37,49 @@ function send(response, status, payload, origin) {
 }
 
 async function loadAvailableTitles(client, { territory, platform, contentType, limit, titleId }) {
-  let titleQuery = client.from('c9plus_titles')
-    .select('id,slug,title,synopsis,content_type,release_year,runtime_seconds,poster_url,hero_art_url,original_language')
-    .eq('status', 'published')
-    .order('published_at', { ascending: false })
-    .limit(limit)
+  const pageSize = titleId ? 1 : 100
+  const maxScan = titleId ? 1 : 2000
+  const visible = []
+  let offset = 0
 
-  if (titleId) titleQuery = titleQuery.eq('id', titleId)
-  if (contentType) titleQuery = titleQuery.eq('content_type', contentType)
-  const { data: titles, error: titleError } = await titleQuery
-  if (titleError) throw titleError
-  if (!titles?.length) return []
+  while (visible.length < limit && offset < maxScan) {
+    let titleQuery = client.from('c9plus_titles')
+      .select('id,slug,title,synopsis,content_type,release_year,runtime_seconds,poster_url,hero_art_url,original_language')
+      .eq('status', 'published')
+      .order('published_at', { ascending: false })
+      .range(offset, offset + pageSize - 1)
 
-  const ids = titles.map(title => title.id)
-  const [rightsResult, availabilityResult] = await Promise.all([
-    client.from('c9plus_rights')
-      .select('title_id,territory_codes,platforms,starts_at,ends_at,verified_at,verified_by')
-      .in('title_id', ids),
-    client.from('c9plus_availability')
-      .select('title_id,territory_codes,platforms,starts_at,ends_at')
-      .in('title_id', ids)
-  ])
-  if (rightsResult.error) throw rightsResult.error
-  if (availabilityResult.error) throw availabilityResult.error
+    if (titleId) titleQuery = titleQuery.eq('id', titleId)
+    if (contentType) titleQuery = titleQuery.eq('content_type', contentType)
+    const { data: titles, error: titleError } = await titleQuery
+    if (titleError) throw titleError
+    if (!titles?.length) break
 
-  const now = Date.now()
-  return titles
-    .filter(title => isTitleAvailable(title.id, rightsResult.data || [], availabilityResult.data || [], { territory, platform, now }))
-    .map(toViewerTitle)
+    const ids = titles.map(title => title.id)
+    const [rightsResult, availabilityResult] = await Promise.all([
+      client.from('c9plus_rights')
+        .select('title_id,territory_codes,platforms,starts_at,ends_at,verified_at,verified_by')
+        .in('title_id', ids),
+      client.from('c9plus_availability')
+        .select('title_id,territory_codes,platforms,starts_at,ends_at')
+        .in('title_id', ids)
+    ])
+    if (rightsResult.error) throw rightsResult.error
+    if (availabilityResult.error) throw availabilityResult.error
+
+    const now = Date.now()
+    for (const title of titles) {
+      if (isTitleAvailable(title.id, rightsResult.data || [], availabilityResult.data || [], { territory, platform, now })) {
+        visible.push(toViewerTitle(title))
+        if (visible.length >= limit) break
+      }
+    }
+
+    if (titleId || titles.length < pageSize) break
+    offset += titles.length
+  }
+
+  return visible.slice(0, limit)
 }
 
 const server = http.createServer(async (request, response) => {
