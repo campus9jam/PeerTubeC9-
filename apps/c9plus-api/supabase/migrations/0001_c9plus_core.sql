@@ -308,7 +308,7 @@ as $$
   );
 $$;
 
-revoke all on function private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) from public, anon;
+revoke all on function private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) from public, anon, authenticated, service_role;
 grant execute on function private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) to authenticated;
 
 create or replace function private.c9plus_set_updated_at()
@@ -783,7 +783,7 @@ begin
 end;
 $c9plus$;
 
-revoke all on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) from public, anon;
+revoke all on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) from public, anon, authenticated, service_role;
 grant execute on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) to authenticated;
 
 create policy c9plus_watchlists_self on public.c9plus_watchlists
@@ -828,7 +828,7 @@ grant select on public.c9plus_workspaces, public.c9plus_titles,
   public.c9plus_rights, public.c9plus_availability to service_role;
 
 -- Privileged trigger helpers remain in the non-exposed private schema.
-revoke all on function private.c9plus_set_updated_at() from public, anon, authenticated;
+revoke all on function private.c9plus_set_updated_at() from public, anon, authenticated, service_role;
 revoke all on function private.c9plus_guard_title_status() from public, anon, authenticated;
 revoke all on function private.c9plus_audit_rights_change() from public, anon, authenticated;
 revoke all on function private.c9plus_audit_title_status() from public, anon, authenticated;
