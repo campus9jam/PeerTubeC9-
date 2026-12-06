@@ -639,16 +639,7 @@ with check (
   and exists (
     select 1 from public.c9plus_titles t
     where t.id = title_id
-      and (
-        private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
-        or exists (
-          select 1 from public.c9plus_memberships m
-          where m.workspace_id = t.workspace_id
-            and m.user_id = (select auth.uid())
-            and m.role = 'partner'
-            and m.partner_id = t.primary_provider_id
-        )
-      )
+      and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
   )
 );
 create policy c9plus_reviews_decision_update on public.c9plus_editorial_reviews
