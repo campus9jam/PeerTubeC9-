@@ -31,6 +31,8 @@ test('role boundaries and human editorial decisions are explicit', () => {
   assert.ok(sql.includes('c9plus_guard_title_status'))
   assert.ok(sql.includes('trusted C9+ workflow operations'))
   assert.ok(sql.includes('c9plus_decide_editorial_review'))
+  assert.ok(sql.includes('c9plus_partner_titles_read'))
+  assert.ok(sql.includes('t.primary_provider_id = provider_id'))
 })
 
 test('API contract includes playback and editorial controls', () => {
@@ -43,5 +45,6 @@ test('API contract includes playback and editorial controls', () => {
 
 test('migration is gated from production until project verification', () => {
   assert.ok(readme.includes('Do not apply directly to production'))
-  assert.ok(readme.includes('No Supabase project has been inspected or modified'))
+  assert.ok(readme.includes('no Supabase project has been inspected or modified'))
+  assert.ok(readme.includes('read-only catalogue service'))
 })
