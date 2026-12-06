@@ -124,6 +124,8 @@ import { fetchCatalogue } from './catalogue-client.js'
     if (!config.apiBaseUrl) return
     catalogueStatus.hidden = false
     catalogueStatus.textContent = 'Loading titles available in your region…'
+    grid.hidden = true
+    empty.hidden = true
     try {
       const items = await fetchCatalogue(config)
       grid.replaceChildren(...items.map(createApiCard))
