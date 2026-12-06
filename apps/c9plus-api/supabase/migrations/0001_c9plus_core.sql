@@ -102,6 +102,13 @@ create table public.c9plus_providers (
   updated_at timestamptz not null default now()
 );
 
+alter table public.c9plus_memberships
+  add constraint c9plus_memberships_partner_fk
+  foreign key (partner_id) references public.c9plus_providers(id);
+alter table public.c9plus_titles
+  add column primary_provider_id uuid references public.c9plus_providers(id);
+
+
 create table public.c9plus_assets (
   id uuid primary key default gen_random_uuid(),
   title_id uuid not null references public.c9plus_titles(id) on delete cascade,
@@ -352,6 +359,16 @@ create policy c9plus_titles_staff_update on public.c9plus_titles
 for update to authenticated
 using (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
 with check (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
+create policy c9plus_partner_titles_read on public.c9plus_titles
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_memberships m
+  where m.workspace_id = workspace_id
+    and m.user_id = (select auth.uid())
+    and m.role = 'partner'
+    and m.partner_id = primary_provider_id
+    and primary_provider_id is not null
+));
 
 create policy c9plus_seasons_staff_all on public.c9plus_seasons
 for all to authenticated
