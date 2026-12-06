@@ -354,18 +354,26 @@ begin
           where r.title_id = old.id and r.decision = 'approved'
         )
         or not exists (
-          select 1 from public.c9plus_rights rights
+          select 1
+          from public.c9plus_rights rights
+          join public.c9plus_availability a on a.title_id = rights.title_id
           where rights.title_id = old.id
             and rights.verified_at is not null
             and rights.verified_by is not null
             and rights.starts_at <= now()
             and (rights.ends_at is null or rights.ends_at > now())
-        )
-        or not exists (
-          select 1 from public.c9plus_availability a
-          where a.title_id = old.id
             and a.starts_at <= now()
             and (a.ends_at is null or a.ends_at > now())
+            and (
+              rights.territory_codes && a.territory_codes
+              or '*' = any(rights.territory_codes)
+              or '*' = any(a.territory_codes)
+            )
+            and (
+              rights.platforms && a.platforms
+              or '*' = any(rights.platforms)
+              or '*' = any(a.platforms)
+            )
         ) then
         raise exception 'publication requires scheduled state, approved editorial review, verified active rights and an active availability window' using errcode = '23514';
       end if;
