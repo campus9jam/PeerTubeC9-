@@ -32,7 +32,7 @@ test('role boundaries and human editorial decisions are explicit', () => {
   assert.ok(sql.includes('trusted C9+ workflow operations'))
   assert.ok(sql.includes('c9plus_decide_editorial_review'))
   assert.ok(sql.includes('security invoker'))
-  assert.ok(sql.includes('private.c9plus_has_workspace_role'))
+  assert.ok(sql.includes('c9plus_private.c9plus_has_workspace_role'))
   assert.ok(!sql.includes('auth.role()'))
   assert.ok(sql.includes('c9plus_reviews_decision_update'))
   assert.ok(sql.includes('c9plus_titles_workflow_update'))
