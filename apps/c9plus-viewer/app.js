@@ -89,6 +89,7 @@ import { fetchCatalogue } from './catalogue-client.js'
       image.alt = ''
       image.loading = 'lazy'
       image.decoding = 'async'
+      image.referrerPolicy = 'no-referrer'
       art.append(image)
     }
 
