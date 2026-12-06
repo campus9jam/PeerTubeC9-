@@ -349,12 +349,18 @@ for select to authenticated using (public.c9plus_has_workspace_role(id));
 create policy c9plus_memberships_member_read on public.c9plus_memberships
 for select to authenticated using (user_id = (select auth.uid()) or public.c9plus_has_workspace_role(workspace_id, array['owner','admin']::public.c9plus_member_role[]));
 
-create policy c9plus_titles_published_read on public.c9plus_titles
-for select to anon, authenticated using (status = 'published');
+-- The public catalogue is served only through the C9+ API, which checks
+-- territory, platform, verified rights and availability windows. Do not expose
+-- published title rows directly through the browser Supabase client.
 create policy c9plus_titles_staff_read on public.c9plus_titles
-for select to authenticated using (public.c9plus_has_workspace_role(workspace_id));
+for select to authenticated using (
+  public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+);
 create policy c9plus_titles_staff_insert on public.c9plus_titles
-for insert to authenticated with check (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]) and created_by = (select auth.uid()));
+for insert to authenticated with check (
+  public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+  and created_by = (select auth.uid())
+);
 create policy c9plus_titles_staff_update on public.c9plus_titles
 for update to authenticated
 using (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
@@ -372,72 +378,108 @@ using (exists (
 
 create policy c9plus_seasons_staff_all on public.c9plus_seasons
 for all to authenticated
-using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)))
-with check (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])));
-create policy c9plus_episodes_staff_all on public.c9plus_episodes
-for all to authenticated
-using (exists (select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id where s.id = season_id and public.c9plus_has_workspace_role(t.workspace_id)))
-with check (exists (select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id where s.id = season_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])));
-
-create policy c9plus_providers_staff_all on public.c9plus_providers
-for all to authenticated
-using (public.c9plus_has_workspace_role(workspace_id))
-with check (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
--- Internal staff can inspect/manage workspace assets. Partners are isolated to
--- assets explicitly attributed to their own provider record.
-create policy c9plus_assets_staff_read on public.c9plus_assets
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+))
+with check (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+));
+create policy c9plus_partner_seasons_read on public.c9plus_seasons
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t
-  where t.id = title_id
+  join public.c9plus_memberships m on m.workspace_id = t.workspace_id
+  where t.id = title_id and t.primary_provider_id = m.partner_id
+    and m.user_id = (select auth.uid()) and m.role = 'partner'
+));
+
+create policy c9plus_episodes_staff_all on public.c9plus_episodes
+for all to authenticated
+using (exists (
+  select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
+  where s.id = season_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+))
+with check (exists (
+  select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
+  where s.id = season_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+));
+create policy c9plus_partner_episodes_read on public.c9plus_episodes
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_seasons s
+  join public.c9plus_titles t on t.id = s.title_id
+  join public.c9plus_memberships m on m.workspace_id = t.workspace_id
+  where s.id = season_id and t.primary_provider_id = m.partner_id
+    and m.user_id = (select auth.uid()) and m.role = 'partner'
+));
+
+create policy c9plus_providers_staff_all on public.c9plus_providers
+for all to authenticated
+using (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager']::public.c9plus_member_role[]))
+with check (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
+create policy c9plus_providers_partner_read on public.c9plus_providers
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_memberships m
+  where m.partner_id = c9plus_providers.id
+    and m.workspace_id = c9plus_providers.workspace_id
+    and m.user_id = (select auth.uid())
+    and m.role = 'partner'
+));
+
+-- Internal staff can inspect/manage workspace assets. Partners are isolated to
+-- assets and titles explicitly attributed to their own provider record.
+create policy c9plus_assets_staff_read on public.c9plus_assets
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
     and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_assets_staff_write on public.c9plus_assets
 for all to authenticated
 using (exists (
-  select 1 from public.c9plus_titles t
-  where t.id = title_id
+  select 1 from public.c9plus_titles t where t.id = title_id
     and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ))
 with check (exists (
-  select 1 from public.c9plus_titles t
-  where t.id = title_id
+  select 1 from public.c9plus_titles t where t.id = title_id
     and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ));
 create policy c9plus_partner_assets_read on public.c9plus_assets
 for select to authenticated
 using (exists (
-  select 1
-  from public.c9plus_titles t
+  select 1 from public.c9plus_titles t
   join public.c9plus_memberships m on m.workspace_id = t.workspace_id
-  where t.id = title_id
-    and m.user_id = (select auth.uid())
-    and m.role = 'partner'
-    and m.partner_id = provider_id
-    and t.primary_provider_id = provider_id
-    and provider_id is not null
+  where t.id = title_id and m.user_id = (select auth.uid())
+    and m.role = 'partner' and m.partner_id = provider_id
+    and t.primary_provider_id = provider_id and provider_id is not null
 ));
 create policy c9plus_partner_assets_submit on public.c9plus_assets
 for insert to authenticated
 with check (
   state = 'created'
   and peertube_video_id is null
+  and source_object_key is null
+  and technical_metadata = '{}'::jsonb
   and exists (
-    select 1
-    from public.c9plus_titles t
+    select 1 from public.c9plus_titles t
     join public.c9plus_memberships m on m.workspace_id = t.workspace_id
-    where t.id = title_id
-      and m.user_id = (select auth.uid())
-      and m.role = 'partner'
-      and m.partner_id = provider_id
-      and t.primary_provider_id = provider_id
-      and provider_id is not null
+    where t.id = title_id and m.user_id = (select auth.uid())
+      and m.role = 'partner' and m.partner_id = provider_id
+      and t.primary_provider_id = provider_id and provider_id is not null
   )
 );
 
 create policy c9plus_rights_staff_read on public.c9plus_rights
 for select to authenticated
-using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)));
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+));
 create policy c9plus_rights_managers_insert on public.c9plus_rights
 for insert to authenticated
 with check (
@@ -452,14 +494,37 @@ with check (
   and (verified_at is null or (verified_at <= now() and verified_by = (select auth.uid())))
 );
 
-create policy c9plus_availability_staff_all on public.c9plus_availability
-for all to authenticated
-using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)))
-with check (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])));
-
-create policy c9plus_reviews_staff_read on public.c9plus_editorial_reviews
+create policy c9plus_availability_staff_read on public.c9plus_availability
 for select to authenticated
-using (exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id)));
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+));
+create policy c9plus_availability_managers_write on public.c9plus_availability
+for all to authenticated
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
+))
+with check (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
+));
+
+create policy c9plus_reviews_internal_read on public.c9plus_editorial_reviews
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+));
+create policy c9plus_reviews_partner_read on public.c9plus_editorial_reviews
+for select to authenticated
+using (exists (
+  select 1 from public.c9plus_titles t
+  join public.c9plus_memberships m on m.workspace_id = t.workspace_id
+  where t.id = title_id and t.primary_provider_id = m.partner_id
+    and m.user_id = (select auth.uid()) and m.role = 'partner'
+));
 create policy c9plus_reviews_submit on public.c9plus_editorial_reviews
 for insert to authenticated
 with check (
@@ -468,7 +533,20 @@ with check (
   and decision = 'pending'
   and decided_by is null
   and decided_at is null
-  and exists (select 1 from public.c9plus_titles t where t.id = title_id and public.c9plus_has_workspace_role(t.workspace_id))
+  and exists (
+    select 1 from public.c9plus_titles t
+    where t.id = title_id
+      and (
+        public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+        or exists (
+          select 1 from public.c9plus_memberships m
+          where m.workspace_id = t.workspace_id
+            and m.user_id = (select auth.uid())
+            and m.role = 'partner'
+            and m.partner_id = t.primary_provider_id
+        )
+      )
+  )
 );
 -- Decisions are made through a constrained RPC below, not unrestricted row updates.
 -- RLS intentionally has no UPDATE policy on editorial reviews.
