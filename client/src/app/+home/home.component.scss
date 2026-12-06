@@ -103,3 +103,64 @@
     font-size: 15rem;
   }
 }
+
+.c9plus-home__loading,
+.c9plus-home__empty {
+  margin: 2rem 0;
+  color: rgb(245 245 247 / 70%);
+  text-align: center;
+}
+
+.c9plus-shelf {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+.c9plus-shelf__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.c9plus-shelf__heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.c9plus-shelf__heading span {
+  color: rgb(245 245 247 / 55%);
+  font-size: 0.85rem;
+}
+
+.c9plus-shelf__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.c9plus-shelf__grid my-video-miniature {
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .c9plus-shelf__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .c9plus-shelf__heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .c9plus-shelf__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+}
