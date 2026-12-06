@@ -13,6 +13,7 @@ on:
     paths:
       - "apps/c9plus-viewer/**"
       - "apps/c9plus-studio/**"
+      - "apps/c9plus-api/**"
       - ".github/workflows/c9plus-viewer.yml"
 
 permissions:
