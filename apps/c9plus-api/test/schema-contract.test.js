@@ -31,6 +31,7 @@ test('role boundaries and human editorial decisions are explicit', () => {
   assert.ok(sql.includes('c9plus_guard_title_status'))
   assert.ok(sql.includes('trusted C9+ workflow operations'))
   assert.ok(sql.includes('c9plus_decide_editorial_review'))
+  assert.ok(sql.includes('title must be in editorial review before a decision is recorded'))
   assert.ok(sql.includes('c9plus_partner_titles_read'))
   assert.ok(sql.includes('c9plus_reviews_partner_read'))
   assert.ok(sql.includes('t.primary_provider_id = provider_id'))
