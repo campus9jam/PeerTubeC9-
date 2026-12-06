@@ -7,6 +7,52 @@
     <p i18n>Discover films, series, documentaries and independent voices from Africa and beyond.</p>
   </div>
 
+  @if (loadingVideos) {
+    <p class="c9plus-home__loading" role="status" i18n>Loading your catalogue…</p>
+  } @else {
+    @if (latestVideos.length) {
+      <section class="c9plus-shelf" aria-labelledby="c9plus-latest-title">
+        <div class="c9plus-shelf__heading">
+          <h2 id="c9plus-latest-title" i18n>Recently added</h2>
+          <span i18n>Fresh from the network</span>
+        </div>
+        <div class="c9plus-shelf__grid">
+          @for (video of latestVideos; track video.uuid) {
+            <my-video-miniature
+              [video]="video"
+              [user]="user"
+              [displayOptions]="videoDisplayOptions"
+              [displayVideoActions]="false"
+            ></my-video-miniature>
+          }
+        </div>
+      </section>
+    }
+
+    @if (popularVideos.length) {
+      <section class="c9plus-shelf" aria-labelledby="c9plus-popular-title">
+        <div class="c9plus-shelf__heading">
+          <h2 id="c9plus-popular-title" i18n>Popular on C9+</h2>
+          <span i18n>Most viewed on this platform</span>
+        </div>
+        <div class="c9plus-shelf__grid">
+          @for (video of popularVideos; track video.uuid) {
+            <my-video-miniature
+              [video]="video"
+              [user]="user"
+              [displayOptions]="videoDisplayOptions"
+              [displayVideoActions]="false"
+            ></my-video-miniature>
+          }
+        </div>
+      </section>
+    }
+
+    @if (!latestVideos.length && !popularVideos.length) {
+      <p class="c9plus-home__empty" i18n>The catalogue is getting ready. Published videos will appear here.</p>
+    }
+  }
+
   @if (homepageContent) {
     <div class="c9plus-home__catalogue">
       <my-custom-markup-container [content]="homepageContent"></my-custom-markup-container>
