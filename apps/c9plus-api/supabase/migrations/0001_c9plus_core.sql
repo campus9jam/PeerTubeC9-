@@ -102,11 +102,16 @@ create table public.c9plus_providers (
   updated_at timestamptz not null default now()
 );
 
+alter table public.c9plus_providers
+  add constraint c9plus_providers_id_workspace_unique unique (id, workspace_id);
 alter table public.c9plus_memberships
   add constraint c9plus_memberships_partner_fk
-  foreign key (partner_id) references public.c9plus_providers(id);
+  foreign key (partner_id, workspace_id) references public.c9plus_providers(id, workspace_id);
 alter table public.c9plus_titles
-  add column primary_provider_id uuid references public.c9plus_providers(id);
+  add column primary_provider_id uuid;
+alter table public.c9plus_titles
+  add constraint c9plus_titles_provider_workspace_fk
+  foreign key (primary_provider_id, workspace_id) references public.c9plus_providers(id, workspace_id);
 
 
 create table public.c9plus_assets (
@@ -143,7 +148,8 @@ create table public.c9plus_rights (
   created_at timestamptz not null default now(),
   check (cardinality(territory_codes) > 0),
   check (cardinality(platforms) > 0),
-  check (ends_at is null or ends_at > starts_at)
+  check (ends_at is null or ends_at > starts_at),
+  check ((verified_at is null and verified_by is null) or (verified_at is not null and verified_by is not null))
 );
 create index c9plus_rights_title_window_idx on public.c9plus_rights(title_id, starts_at, ends_at);
 
