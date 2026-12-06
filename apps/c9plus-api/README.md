@@ -29,7 +29,7 @@ The first API slice is intentionally read-only. It does not return PeerTube asse
 
 Review `supabase/migrations/0001_c9plus_core.sql` with the database owner, take a backup, then apply through the Supabase CLI to the intended development project. Do not apply directly to production. Confirm that the existing C9 Auth project and database are the intended shared identity/data environment first.
 
-The migration includes workspaces, memberships, profiles, titles, seasons, episodes, providers, media asset references, rights, availability, editorial reviews, viewer watchlists/history, playback session records and audit logs. Row-level security is enabled on all tables. Playback session records intentionally have no browser-role policy.
+The migration includes workspaces, memberships, profiles, titles, seasons, episodes, providers, media asset references, rights, availability, editorial reviews, viewer watchlists/history, playback session records and audit logs. Row-level security is enabled on all tables. The role-check helper and trigger functions live in the non-exposed `private` schema; the editorial decision RPC is invoker-secured and restricted to authenticated reviewers. Explicit least-privilege table grants are included because current Supabase projects may not auto-expose new tables. Playback session records intentionally have no browser-role policy.
 
 ## Production integration gates
 
