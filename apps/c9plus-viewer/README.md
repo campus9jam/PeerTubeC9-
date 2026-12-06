@@ -32,7 +32,7 @@ When `apiBaseUrl` is blank, the sample catalogue remains visible. When it is con
 
 ## Next integration gates
 
-1. Connect catalogue/search to the C9+ API.
+1. Configure the deployed C9+ API origin in `config.js`, allow the exact Viewer origin in API CORS, and verify territory/platform catalogue responses.
 2. Connect shared C9 Supabase Auth through a server-verified session flow.
 3. Replace sample titles and art with licensed catalogue assets.
 4. Connect entitlement-checked playback sessions; never expose PeerTube admin credentials in this client.
