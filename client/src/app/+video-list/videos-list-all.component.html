@@ -1,23 +1,57 @@
-<h1 class="visually-hidden">
-  <ng-container i18n>Browse videos</ng-container> - {{ instanceName }}
-</h1>
+<section class="c9plus-browse" aria-labelledby="c9plus-browse-title">
+  <header class="c9plus-browse__hero">
+    <div class="c9plus-browse__hero-copy">
+      <span class="c9plus-browse__eyebrow" i18n>THE C9+ COLLECTION</span>
+      <h1 id="c9plus-browse-title" i18n>Explore <em>stories.</em></h1>
+      <p i18n>Discover films, conversations, documentaries and independent voices from across the network.</p>
+    </div>
+    <div class="c9plus-browse__hero-mark" aria-hidden="true">C9<span>+</span></div>
+  </header>
 
-<my-videos-list
-  [getVideosObservableFunction]="getVideosObservableFunction"
-  [getSyndicationItemsFunction]="getSyndicationItemsFunction"
+  <nav class="c9plus-browse__shortcuts" aria-label="Video discovery shortcuts">
+    <a routerLink="/videos/browse" [queryParams]="{ scope: 'local', sort: '-publishedAt' }">
+      <span class="c9plus-browse__shortcut-icon">✦</span>
+      <span><strong i18n>From this community</strong><small i18n>Local uploads</small></span>
+      <span class="c9plus-browse__arrow" aria-hidden="true">↗</span>
+    </a>
+    <a routerLink="/videos/browse" [queryParams]="{ scope: 'federated', sort: '-publishedAt' }">
+      <span class="c9plus-browse__shortcut-icon">◷</span>
+      <span><strong i18n>Just released</strong><small i18n>Recently added</small></span>
+      <span class="c9plus-browse__arrow" aria-hidden="true">↗</span>
+    </a>
+    <a routerLink="/videos/browse" [queryParams]="{ scope: 'federated', sort: '-views' }">
+      <span class="c9plus-browse__shortcut-icon">↗</span>
+      <span><strong i18n>Audience favourites</strong><small i18n>Most viewed</small></span>
+      <span class="c9plus-browse__arrow" aria-hidden="true">↗</span>
+    </a>
+    <a routerLink="/videos/overview">
+      <span class="c9plus-browse__shortcut-icon">▦</span>
+      <span><strong i18n>Discover</strong><small i18n>Curated overview</small></span>
+      <span class="c9plus-browse__arrow" aria-hidden="true">↗</span>
+    </a>
+  </nav>
 
-  [defaultSort]="defaultSort"
-  [defaultScope]="defaultScope"
+  <div class="c9plus-browse__section-heading">
+    <div>
+      <span class="c9plus-browse__eyebrow" i18n>FIND YOUR NEXT WATCH</span>
+      <h2 i18n>Browse the catalogue</h2>
+      <p i18n>Use the built-in filters to narrow the collection by what matters to you.</p>
+    </div>
+    <a routerLink="/search" class="c9plus-browse__search-link"><span aria-hidden="true">⌕</span><ng-container i18n>Search videos</ng-container></a>
+  </div>
 
-  displayFilters="true"
-
-  loadUserVideoPreferences="true"
-  [groupByDate]="groupByDate"
-
-  highlightLives="true"
-
-  [disabled]="disabled"
-
-  (filtersChanged)="onFiltersChanged($event)"
->
-</my-videos-list>
+  <div class="c9plus-browse__list">
+    <my-videos-list
+      [getVideosObservableFunction]="getVideosObservableFunction"
+      [getSyndicationItemsFunction]="getSyndicationItemsFunction"
+      [defaultSort]="defaultSort"
+      [defaultScope]="defaultScope"
+      displayFilters="true"
+      loadUserVideoPreferences="true"
+      [groupByDate]="groupByDate"
+      highlightLives="true"
+      [disabled]="disabled"
+      (filtersChanged)="onFiltersChanged($event)"
+    ></my-videos-list>
+  </div>
+</section>
