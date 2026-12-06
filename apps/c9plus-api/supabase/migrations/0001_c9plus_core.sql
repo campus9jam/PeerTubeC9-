@@ -439,11 +439,17 @@ using (exists (
     and primary_provider_id is not null
 ));
 
-create policy c9plus_seasons_staff_all on public.c9plus_seasons
-for all to authenticated
+create policy c9plus_seasons_staff_read on public.c9plus_seasons
+for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
     and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+));
+create policy c9plus_seasons_staff_write on public.c9plus_seasons
+for all to authenticated
+using (exists (
+  select 1 from public.c9plus_titles t where t.id = title_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ))
 with check (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
@@ -458,12 +464,19 @@ using (exists (
     and m.user_id = (select auth.uid()) and m.role = 'partner'
 ));
 
-create policy c9plus_episodes_staff_all on public.c9plus_episodes
-for all to authenticated
+create policy c9plus_episodes_staff_read on public.c9plus_episodes
+for select to authenticated
 using (exists (
   select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
   where s.id = season_id
     and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+));
+create policy c9plus_episodes_staff_write on public.c9plus_episodes
+for all to authenticated
+using (exists (
+  select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
+  where s.id = season_id
+    and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ))
 with check (exists (
   select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
@@ -480,9 +493,12 @@ using (exists (
     and m.user_id = (select auth.uid()) and m.role = 'partner'
 ));
 
-create policy c9plus_providers_staff_all on public.c9plus_providers
+create policy c9plus_providers_staff_read on public.c9plus_providers
+for select to authenticated
+using (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager']::public.c9plus_member_role[]));
+create policy c9plus_providers_staff_write on public.c9plus_providers
 for all to authenticated
-using (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager']::public.c9plus_member_role[]))
+using (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
 with check (public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
 create policy c9plus_providers_partner_read on public.c9plus_providers
 for select to authenticated
