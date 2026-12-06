@@ -59,6 +59,6 @@ test('API contract includes playback and editorial controls', () => {
 
 test('migration is gated from production until project verification', () => {
   assert.ok(readme.includes('Do not apply directly to production'))
-  assert.ok(readme.includes('no Supabase project has been inspected or modified'))
+  assert.ok(readme.includes('no project schema or data has been inspected or modified'))
   assert.ok(readme.includes('read-only catalogue service'))
 })
