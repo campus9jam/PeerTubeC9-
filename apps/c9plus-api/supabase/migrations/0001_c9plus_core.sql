@@ -363,7 +363,7 @@ create policy c9plus_partner_titles_read on public.c9plus_titles
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_memberships m
-  where m.workspace_id = workspace_id
+  where m.workspace_id = c9plus_titles.workspace_id
     and m.user_id = (select auth.uid())
     and m.role = 'partner'
     and m.partner_id = primary_provider_id
@@ -414,6 +414,7 @@ using (exists (
     and m.user_id = (select auth.uid())
     and m.role = 'partner'
     and m.partner_id = provider_id
+    and t.primary_provider_id = provider_id
     and provider_id is not null
 ));
 create policy c9plus_partner_assets_submit on public.c9plus_assets
