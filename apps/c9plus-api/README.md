@@ -45,4 +45,4 @@ Before extending this read-only service into authenticated Studio and Viewer wor
 
 ## Current status
 
-The read-only catalogue service is implemented but has not been deployed or connected to a verified Supabase project. The migration remains a proposal: no Supabase project has been inspected or modified and no migration has been applied. Viewer sign-in, Studio write workflows, subscriptions, entitlements and protected playback endpoints are not implemented.
+The read-only catalogue service is implemented but has not been deployed or connected to a verified Supabase project. The migration remains a proposal: project metadata has been checked, but no project schema or data has been inspected or modified and no migration has been applied. The project named C9 Media is currently inactive. Viewer sign-in, Studio write workflows, subscriptions, entitlements and protected playback endpoints are not implemented.
