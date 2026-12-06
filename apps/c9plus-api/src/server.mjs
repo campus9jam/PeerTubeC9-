@@ -6,18 +6,45 @@ const SUPABASE_URL = process.env.SUPABASE_URL
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const allowedOrigins = new Set((process.env.C9PLUS_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean))
 
-let supabase
+let database
 
-async function getSupabase() {
-  if (supabase) return supabase
+async function getDatabase() {
+  if (database) return database
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('Supabase server credentials are not configured')
   }
-  const { createClient } = await import('@supabase/supabase-js')
-  supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-  })
-  return supabase
+
+  const projectUrl = new URL(SUPABASE_URL)
+  if (projectUrl.protocol !== 'https:' && projectUrl.hostname !== 'localhost' && projectUrl.hostname !== '127.0.0.1') {
+    throw new Error('Supabase URL must use HTTPS')
+  }
+  const restBase = new URL('/rest/v1/', projectUrl)
+
+  database = {
+    async selectRows(table, filters) {
+      const url = new URL(encodeURIComponent(table), restBase)
+      for (const [key, value] of Object.entries(filters)) {
+        url.searchParams.set(key, String(value))
+      }
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          apikey: SUPABASE_SERVICE_ROLE_KEY,
+          authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          accept: 'application/json'
+        },
+        signal: AbortSignal.timeout(8000)
+      })
+      if (!response.ok) {
+        const error = new Error('Supabase Data API request failed')
+        error.code = `supabase_http_${response.status}`
+        throw error
+      }
+      return response.json()
+    }
+  }
+  return database
 }
 
 function send(response, status, payload, origin) {
@@ -43,33 +70,34 @@ async function loadAvailableTitles(client, { territory, platform, contentType, l
   let offset = 0
 
   while (visible.length < limit && offset < maxScan) {
-    let titleQuery = client.from('c9plus_titles')
-      .select('id,slug,title,synopsis,content_type,release_year,runtime_seconds,poster_url,hero_art_url,original_language')
-      .eq('status', 'published')
-      .order('published_at', { ascending: false })
-      .range(offset, offset + pageSize - 1)
-
-    if (titleId) titleQuery = titleQuery.eq('id', titleId)
-    if (contentType) titleQuery = titleQuery.eq('content_type', contentType)
-    const { data: titles, error: titleError } = await titleQuery
-    if (titleError) throw titleError
+    const titleFilters = {
+      select: 'id,slug,title,synopsis,content_type,release_year,runtime_seconds,poster_url,hero_art_url,original_language',
+      status: 'eq.published',
+      order: 'published_at.desc',
+      limit: pageSize,
+      offset
+    }
+    if (titleId) titleFilters.id = `eq.${titleId}`
+    if (contentType) titleFilters.content_type = `eq.${contentType}`
+    const titles = await client.selectRows('c9plus_titles', titleFilters)
     if (!titles?.length) break
 
     const ids = titles.map(title => title.id)
-    const [rightsResult, availabilityResult] = await Promise.all([
-      client.from('c9plus_rights')
-        .select('title_id,territory_codes,platforms,starts_at,ends_at,verified_at,verified_by')
-        .in('title_id', ids),
-      client.from('c9plus_availability')
-        .select('title_id,territory_codes,platforms,starts_at,ends_at')
-        .in('title_id', ids)
+    const inFilter = `in.(${ids.join(',')})`
+    const [rights, availability] = await Promise.all([
+      client.selectRows('c9plus_rights', {
+        select: 'title_id,territory_codes,platforms,starts_at,ends_at,verified_at,verified_by',
+        title_id: inFilter
+      }),
+      client.selectRows('c9plus_availability', {
+        select: 'title_id,territory_codes,platforms,starts_at,ends_at',
+        title_id: inFilter
+      })
     ])
-    if (rightsResult.error) throw rightsResult.error
-    if (availabilityResult.error) throw availabilityResult.error
 
     const now = Date.now()
     for (const title of titles) {
-      if (isTitleAvailable(title.id, rightsResult.data || [], availabilityResult.data || [], { territory, platform, now })) {
+      if (isTitleAvailable(title.id, rights || [], availability || [], { territory, platform, now })) {
         visible.push(toViewerTitle(title))
         if (visible.length >= limit) break
       }
@@ -107,9 +135,8 @@ const server = http.createServer(async (request, response) => {
 
   if (request.method === 'GET' && url.pathname === '/ready') {
     try {
-      const client = await getSupabase()
-      const { error } = await client.from('c9plus_workspaces').select('id').limit(1)
-      if (error) throw error
+      const client = await getDatabase()
+      await client.selectRows('c9plus_workspaces', { select: 'id', limit: 1 })
       return send(response, 200, { status: 'ready', service: 'c9plus-api' }, origin)
     } catch {
       return send(response, 503, { status: 'not_ready', service: 'c9plus-api' }, origin)
@@ -121,7 +148,7 @@ const server = http.createServer(async (request, response) => {
     if (parsed.error) return send(response, 400, { error: parsed.error }, origin)
 
     try {
-      const client = await getSupabase()
+      const client = await getDatabase()
       const titleId = url.pathname.startsWith('/v1/titles/') ? url.pathname.split('/').at(-1) : undefined
       const items = await loadAvailableTitles(client, { ...parsed, titleId, limit: titleId ? 1 : parsed.limit })
       if (titleId && !items.length) return send(response, 404, { error: 'Title not found or unavailable' }, origin)
