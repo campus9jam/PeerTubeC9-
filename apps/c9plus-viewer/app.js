@@ -43,6 +43,30 @@ import { fetchCatalogue } from './catalogue-client.js'
     return null
   }
 
+  function updateLiveHero(item) {
+    const title = document.querySelector('#hero-title')
+    const description = document.querySelector('.hero-description')
+    const metadata = document.querySelector('.hero-meta')
+    const eyebrow = document.querySelector('.hero-content .eyebrow')
+    const artwork = document.querySelector('.hero-art')
+    if (!item) {
+      title.textContent = 'Your next story is on its way.'
+      description.textContent = 'We are checking what is currently available for your region and device.'
+      metadata.textContent = 'C9+ COLLECTION'
+      eyebrow.textContent = 'C9+ · AVAILABLE CATALOGUE'
+      artwork.style.backgroundImage = ''
+      return
+    }
+    title.textContent = item.title || 'Discover your next story'
+    description.textContent = item.synopsis || 'A story selected from the C9+ catalogue and available for your region.'
+    metadata.textContent = `${categoryFor(item.contentType)} · ${formatRuntime(item.runtimeSeconds)}`
+    eyebrow.textContent = `AVAILABLE IN ${String(config.territory || '').toUpperCase()}`
+    const heroUrl = safeImageUrl(item.heroArtUrl || item.posterUrl)
+    artwork.style.backgroundImage = heroUrl
+      ? `linear-gradient(90deg, rgba(8,12,18,.94) 0%, rgba(8,12,18,.65) 48%, rgba(8,12,18,.12) 100%), url("${heroUrl}")`
+      : ''
+  }
+
   function createApiCard(item, index) {
     const category = categoryFor(item.contentType)
     const article = document.createElement('article')
@@ -136,6 +160,7 @@ import { fetchCatalogue } from './catalogue-client.js'
       const items = await fetchCatalogue(config)
       catalogueFailed = false
       catalogueEmpty = items.length === 0
+      updateLiveHero(items[0])
       grid.replaceChildren(...items.map(createApiCard))
       bindCardActions()
       catalogueStatus.textContent = `Showing titles licensed for ${String(config.territory).toUpperCase()} · ${String(config.platform).toUpperCase()}`
@@ -147,6 +172,7 @@ import { fetchCatalogue } from './catalogue-client.js'
     } catch {
       catalogueFailed = true
       catalogueEmpty = false
+      updateLiveHero(null)
       grid.replaceChildren()
       cards = []
       grid.hidden = true
