@@ -274,7 +274,7 @@ create or replace function public.c9plus_guard_title_status()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $c9plus$
 begin
   if new.status is distinct from old.status then
     if current_user not in ('postgres', 'service_role') then
@@ -315,7 +315,7 @@ begin
   end if;
   return new;
 end;
-$;
+$c9plus$;
 
 create trigger c9plus_titles_guard_status
 before update of status on public.c9plus_titles
@@ -559,7 +559,7 @@ returns public.c9plus_editorial_reviews
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $c9plus$
 declare
   current_user_id uuid := auth.uid();
   review_row public.c9plus_editorial_reviews;
@@ -640,7 +640,7 @@ begin
 
   return review_row;
 end;
-$;
+$c9plus$;
 
 revoke all on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) from public;
 grant execute on function public.c9plus_decide_editorial_review(uuid, public.c9plus_review_decision, text) to authenticated;
