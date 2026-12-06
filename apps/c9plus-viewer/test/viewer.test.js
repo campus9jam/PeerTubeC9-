@@ -15,6 +15,9 @@ test('entry page includes the main viewer landmarks and accessible search', () =
 test('all linked local assets exist and are referenced', () => {
   assert.match(html, /href="\.\/styles\.css"/)
   assert.match(html, /src="\.\/app\.js"/)
+  assert.ok(html.includes('src="./config.js"'))
+  assert.ok(html.includes('type="module" src="./app.js"'))
+  assert.ok(js.includes("from './catalogue-client.js'"))
   assert.ok(css.length > 5000)
   assert.ok(js.length > 1000)
 })
