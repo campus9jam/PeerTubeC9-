@@ -17,12 +17,18 @@ Then open http://localhost:4173.
 
 Create a Vercel project linked to this repository and set the project **Root Directory** to `apps/c9plus-viewer`. Use the Other framework preset, with no build command and `.` as the output directory. The project is static and does not require a Node build step.
 
+## Connect a C9+ API environment
+
+The viewer reads its public runtime settings from `config.js`. To use a deployed C9+ API, set `apiBaseUrl` to that environment's HTTPS API origin and confirm the API CORS allowlist includes the Viewer origin. Set the ISO-3166-1 alpha-2 `territory` and supported `platform` for the deployment. These values are public configuration only; never add Supabase service-role keys or PeerTube credentials here.
+
+When `apiBaseUrl` is blank, the sample catalogue remains visible. When it is configured, the viewer replaces the sample cards with titles returned by the rights-aware catalogue endpoint and shows a clear unavailable state if the API cannot be reached.
+
 ## Current scope
 
 - Responsive cinematic home screen, editorial hero, catalogue cards and mobile navigation.
 - Client-side category filters, search (including Ctrl/Cmd+K), and local list toggles.
 - Accessible labels, keyboard escape handling and reduced-motion support.
-- No fabricated catalogue, account, payment, entitlement or playback API is wired in. The sample titles and artwork are clearly prototype content.
+- The catalogue client can read the C9+ API when configured. Account, payment, entitlement and playback APIs are not wired in. The sample titles and artwork are prototype content and are used only when no API URL is configured.
 
 ## Next integration gates
 
