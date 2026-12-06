@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core'
-import { ActivatedRoute } from '@angular/router'
+import { ActivatedRoute, RouterLink } from '@angular/router'
 import { ComponentPaginationLight, DisableForReuseHook, MetaService, ServerService } from '@app/core'
 import { HooksService } from '@app/core/plugins/hooks.service'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
@@ -13,7 +13,8 @@ import { Subscription } from 'rxjs'
   styleUrls: [ './videos-list-all.component.scss' ],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    VideosListComponent
+    VideosListComponent,
+    RouterLink
   ]
 })
 export class VideosListAllComponent implements OnInit, OnDestroy, DisableForReuseHook {
