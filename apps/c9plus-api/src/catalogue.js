@@ -33,7 +33,8 @@ export function isTitleAvailable(titleId, rights, availability, { territory, pla
 export function parseCatalogueRequest(url) {
   const territory = (url.searchParams.get('territory') || '').toUpperCase()
   const platform = (url.searchParams.get('platform') || '').toLowerCase()
-  const contentType = (url.searchParams.get('type') || '').toLowerCase()\n  const requestedLimit = Number(url.searchParams.get('limit') || 20)
+  const contentType = (url.searchParams.get('type') || '').toLowerCase()
+  const requestedLimit = Number(url.searchParams.get('limit') || 20)
 
   if (!/^[A-Z]{2}$/.test(territory)) {
     return { error: 'A two-letter territory code is required.' }
@@ -41,7 +42,10 @@ export function parseCatalogueRequest(url) {
   if (!ALLOWED_PLATFORMS.has(platform)) {
     return { error: 'A supported platform is required.' }
   }
-  if (contentType && !ALLOWED_TYPES.has(contentType)) {\n    return { error: 'A supported content type is required.' }\n  }\n  if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 50) {
+  if (contentType && !ALLOWED_TYPES.has(contentType)) {
+    return { error: 'A supported content type is required.' }
+  }
+  if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 50) {
     return { error: 'Limit must be an integer between 1 and 50.' }
   }
 
