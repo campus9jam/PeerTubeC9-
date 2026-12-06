@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: C9+ Public Catalogue API
+  version: 0.1.0
+  description: >
+    Implemented read-only catalogue slice. The C9+ API checks publication,
+    territory, platform, verified rights and availability windows. PeerTube
+    identifiers, playback URLs, licensing evidence and service credentials
+    are never returned to public clients.
+servers:
+  - url: https://api.c9plus.example
+    description: Placeholder only; production domain is not provisioned.
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: Process is alive
+  /ready:
+    get:
+      summary: Readiness check
+      responses:
+        "200":
+          description: Supabase database is reachable
+        "503":
+          description: Server configuration or database is unavailable
+  /v1/catalogue:
+    get:
+      summary: Browse currently available published titles
+      parameters:
+        - in: query
+          name: territory
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z]{2}$'
+        - in: query
+          name: platform
+          required: true
+          schema:
+            type: string
+            enum: [web, android, ios, tv]
+        - in: query
+          name: type
+          required: false
+          schema:
+            type: string
+            enum: [film, series, documentary, comedy, live, other]
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Viewer-safe catalogue items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CatalogueTitle"
+        "400":
+          description: Invalid territory, platform, content type or limit
+        "503":
+          description: Catalogue temporarily unavailable
+  /v1/titles/{titleId}:
+    get:
+      summary: Get one currently available published title
+      parameters:
+        - in: path
+          name: titleId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: territory
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z]{2}$'
+        - in: query
+          name: platform
+          required: true
+          schema:
+            type: string
+            enum: [web, android, ios, tv]
+      responses:
+        "200":
+          description: Viewer-safe title details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item:
+                    $ref: "#/components/schemas/CatalogueTitle"
+        "400":
+          description: Invalid territory or platform
+        "404":
+          description: Title not found or unavailable
+        "503":
+          description: Catalogue temporarily unavailable
+components:
+  schemas:
+    CatalogueTitle:
+      type: object
+      required: [id, slug, title, contentType]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        synopsis:
+          type: [string, "null"]
+        contentType:
+          type: string
+          enum: [film, series, documentary, comedy, live, other]
+        releaseYear:
+          type: [integer, "null"]
+        runtimeSeconds:
+          type: [integer, "null"]
+        posterUrl:
+          type: [string, "null"]
+          format: uri
+        heroArtUrl:
+          type: [string, "null"]
+          format: uri
+        originalLanguage:
+          type: [string, "null"]
