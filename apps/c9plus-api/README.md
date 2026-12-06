@@ -46,4 +46,4 @@ Before wiring a live API:
 
 ## Current status
 
-Schema proposal only. No Supabase project has been inspected or modified, no API is deployed, and no real authentication or playback endpoint is exposed yet.
+The read-only catalogue service is implemented but has not been deployed or connected to a verified Supabase project. The migration remains a proposal: no Supabase project has been inspected or modified and no migration has been applied. Viewer sign-in, Studio write workflows, subscriptions, entitlements and protected playback endpoints are not implemented.
