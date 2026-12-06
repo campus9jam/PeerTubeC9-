@@ -4,9 +4,9 @@
 
 create extension if not exists pgcrypto;
 
-create schema if not exists private;
-revoke all on schema private from public, anon;
-grant usage on schema private to authenticated;
+create schema if not exists c9plus_private;
+revoke all on schema c9plus_private from public, anon;
+grant usage on schema c9plus_private to authenticated;
 
 create type public.c9plus_member_role as enum (
   'owner', 'admin', 'editor', 'rights_manager', 'reviewer', 'partner'
@@ -233,7 +233,7 @@ create table public.c9plus_audit_logs (
 );
 create index c9plus_audit_workspace_time_idx on public.c9plus_audit_logs(workspace_id, created_at desc);
 
-create or replace function private.c9plus_audit_rights_change()
+create or replace function c9plus_private.c9plus_audit_rights_change()
 returns trigger
 language plpgsql
 security definer
@@ -264,9 +264,9 @@ $c9plus$;
 
 create trigger c9plus_rights_audit
 after insert or update on public.c9plus_rights
-for each row execute function private.c9plus_audit_rights_change();
+for each row execute function c9plus_private.c9plus_audit_rights_change();
 
-create or replace function private.c9plus_audit_title_status()
+create or replace function c9plus_private.c9plus_audit_title_status()
 returns trigger
 language plpgsql
 security definer
@@ -287,9 +287,9 @@ $c9plus$;
 create trigger c9plus_title_status_audit
 after update of status on public.c9plus_titles
 for each row when (old.status is distinct from new.status)
-execute function private.c9plus_audit_title_status();
+execute function c9plus_private.c9plus_audit_title_status();
 
-create or replace function private.c9plus_has_workspace_role(
+create or replace function c9plus_private.c9plus_has_workspace_role(
   target_workspace_id uuid,
   allowed_roles public.c9plus_member_role[] default null
 )
@@ -308,10 +308,10 @@ as $$
   );
 $$;
 
-revoke all on function private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) from public, anon, authenticated, service_role;
-grant execute on function private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) to authenticated;
+revoke all on function c9plus_private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) from public, anon, authenticated, service_role;
+grant execute on function c9plus_private.c9plus_has_workspace_role(uuid, public.c9plus_member_role[]) to authenticated;
 
-create or replace function private.c9plus_set_updated_at()
+create or replace function c9plus_private.c9plus_set_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -323,7 +323,7 @@ end;
 $$;
 
 create trigger c9plus_workspaces_updated_at before update on public.c9plus_workspaces
-for each row execute function private.c9plus_set_updated_at();
+for each row execute function c9plus_private.c9plus_set_updated_at();
 create trigger c9plus_profiles_updated_at before update on public.c9plus_profiles
 for each row execute function public.c9plus_set_updated_at();
 create trigger c9plus_titles_updated_at before update on public.c9plus_titles
@@ -336,7 +336,7 @@ for each row execute function public.c9plus_set_updated_at();
 -- Prevent browser-side staff edits from jumping a title into an approved or
 -- published state. Trusted API operations and the constrained editorial RPC
 -- run under a database owner/service role and must still satisfy release gates.
-create or replace function private.c9plus_guard_title_status()
+create or replace function c9plus_private.c9plus_guard_title_status()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -393,7 +393,7 @@ $c9plus$;
 
 create trigger c9plus_titles_guard_status
 before update of status on public.c9plus_titles
-for each row execute function private.c9plus_guard_title_status();
+for each row execute function c9plus_private.c9plus_guard_title_status();
 
 alter table public.c9plus_workspaces enable row level security;
 alter table public.c9plus_profiles enable row level security;
@@ -419,27 +419,27 @@ create policy c9plus_profiles_update_self on public.c9plus_profiles
 for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 create policy c9plus_workspaces_member_read on public.c9plus_workspaces
-for select to authenticated using (private.c9plus_has_workspace_role(id));
+for select to authenticated using (c9plus_private.c9plus_has_workspace_role(id));
 create policy c9plus_memberships_member_read on public.c9plus_memberships
-for select to authenticated using (user_id = (select auth.uid()) or private.c9plus_has_workspace_role(workspace_id, array['owner','admin']::public.c9plus_member_role[]));
+for select to authenticated using (user_id = (select auth.uid()) or c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin']::public.c9plus_member_role[]));
 
 -- The public catalogue is served only through the C9+ API, which checks
 -- territory, platform, verified rights and availability windows. Do not expose
 -- published title rows directly through the browser Supabase client.
 create policy c9plus_titles_staff_read on public.c9plus_titles
 for select to authenticated using (
-  private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+  c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 );
 create policy c9plus_titles_staff_insert on public.c9plus_titles
 for insert to authenticated with check (
-  private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+  c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
   and created_by = (select auth.uid())
   and status = 'draft'
 );
 create policy c9plus_titles_staff_update on public.c9plus_titles
 for update to authenticated
-using (private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
-with check (private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
+using (c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
+with check (c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
 create policy c9plus_titles_workflow_update on public.c9plus_titles
 for update to authenticated
 using (
@@ -475,17 +475,17 @@ create policy c9plus_seasons_staff_read on public.c9plus_seasons
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_seasons_staff_write on public.c9plus_seasons
 for all to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ))
 with check (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ));
 create policy c9plus_partner_seasons_read on public.c9plus_seasons
 for select to authenticated
@@ -501,19 +501,19 @@ for select to authenticated
 using (exists (
   select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
   where s.id = season_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_episodes_staff_write on public.c9plus_episodes
 for all to authenticated
 using (exists (
   select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
   where s.id = season_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ))
 with check (exists (
   select 1 from public.c9plus_seasons s join public.c9plus_titles t on t.id = s.title_id
   where s.id = season_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ));
 create policy c9plus_partner_episodes_read on public.c9plus_episodes
 for select to authenticated
@@ -527,11 +527,11 @@ using (exists (
 
 create policy c9plus_providers_staff_read on public.c9plus_providers
 for select to authenticated
-using (private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager']::public.c9plus_member_role[]));
+using (c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor','rights_manager']::public.c9plus_member_role[]));
 create policy c9plus_providers_staff_write on public.c9plus_providers
 for all to authenticated
-using (private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
-with check (private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
+using (c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]))
+with check (c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[]));
 create policy c9plus_providers_partner_read on public.c9plus_providers
 for select to authenticated
 using (exists (
@@ -548,17 +548,17 @@ create policy c9plus_assets_staff_read on public.c9plus_assets
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_assets_staff_write on public.c9plus_assets
 for all to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ))
 with check (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
 ));
 create policy c9plus_partner_assets_read on public.c9plus_assets
 for select to authenticated
@@ -589,19 +589,19 @@ create policy c9plus_rights_staff_read on public.c9plus_rights
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_rights_managers_insert on public.c9plus_rights
 for insert to authenticated
 with check (
-  exists (select 1 from public.c9plus_titles t where t.id = title_id and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[]))
+  exists (select 1 from public.c9plus_titles t where t.id = title_id and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[]))
   and (verified_at is null or (verified_at <= now() and verified_by = (select auth.uid())))
 );
 create policy c9plus_rights_managers_update on public.c9plus_rights
 for update to authenticated
-using (exists (select 1 from public.c9plus_titles t where t.id = title_id and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])))
+using (exists (select 1 from public.c9plus_titles t where t.id = title_id and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])))
 with check (
-  exists (select 1 from public.c9plus_titles t where t.id = title_id and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[]))
+  exists (select 1 from public.c9plus_titles t where t.id = title_id and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[]))
   and (verified_at is null or (verified_at <= now() and verified_by = (select auth.uid())))
 );
 
@@ -609,24 +609,24 @@ create policy c9plus_availability_staff_read on public.c9plus_availability
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_availability_managers_write on public.c9plus_availability
 for all to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
 ))
 with check (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
 ) and (published_by is null or published_by = (select auth.uid())));
 
 create policy c9plus_reviews_internal_read on public.c9plus_editorial_reviews
 for select to authenticated
 using (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
-    and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+    and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
 ));
 create policy c9plus_reviews_partner_read on public.c9plus_editorial_reviews
 for select to authenticated
@@ -647,7 +647,7 @@ with check (
   and exists (
     select 1 from public.c9plus_titles t
     where t.id = title_id
-      and private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
+      and c9plus_private.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','editor','rights_manager','reviewer']::public.c9plus_member_role[])
   )
 );
 create policy c9plus_reviews_decision_update on public.c9plus_editorial_reviews
@@ -794,7 +794,7 @@ for all to authenticated using (user_id = (select auth.uid())) with check (user_
 -- uses a server-only service credential and rechecks rights/entitlement on each grant.
 create policy c9plus_audit_staff_read on public.c9plus_audit_logs
 for select to authenticated using (
-  workspace_id is not null and private.c9plus_has_workspace_role(workspace_id, array['owner','admin']::public.c9plus_member_role[])
+  workspace_id is not null and c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin']::public.c9plus_member_role[])
 );
 create policy c9plus_audit_review_insert on public.c9plus_audit_logs
 for insert to authenticated
@@ -803,7 +803,7 @@ with check (
   and actor_user_id = (select auth.uid())
   and action like 'editorial_review.%'
   and workspace_id is not null
-  and private.c9plus_has_workspace_role(workspace_id, array['owner','admin','reviewer']::public.c9plus_member_role[])
+  and c9plus_private.c9plus_has_workspace_role(workspace_id, array['owner','admin','reviewer']::public.c9plus_member_role[])
 );
 
 -- Explicit Data API grants: Supabase no longer guarantees that new public
@@ -826,10 +826,10 @@ grant usage on sequence public.c9plus_audit_logs_id_seq to authenticated;
 grant select on public.c9plus_workspaces, public.c9plus_titles,
   public.c9plus_rights, public.c9plus_availability to service_role;
 
--- Privileged trigger helpers remain in the non-exposed private schema.
-revoke all on function private.c9plus_set_updated_at() from public, anon, authenticated, service_role;
-revoke all on function private.c9plus_guard_title_status() from public, anon, authenticated, service_role;
-revoke all on function private.c9plus_audit_rights_change() from public, anon, authenticated, service_role;
-revoke all on function private.c9plus_audit_title_status() from public, anon, authenticated, service_role;
+-- Privileged trigger helpers remain in the non-exposed c9plus_private schema.
+revoke all on function c9plus_private.c9plus_set_updated_at() from public, anon, authenticated, service_role;
+revoke all on function c9plus_private.c9plus_guard_title_status() from public, anon, authenticated, service_role;
+revoke all on function c9plus_private.c9plus_audit_rights_change() from public, anon, authenticated, service_role;
+revoke all on function c9plus_private.c9plus_audit_title_status() from public, anon, authenticated, service_role;
 
 -- No direct client policies are created for c9plus_playback_sessions.
