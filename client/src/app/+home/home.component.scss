@@ -1,0 +1,105 @@
+:host {
+  display: block;
+  min-height: calc(100vh - 5rem);
+  color: #f5f5f7;
+  background:
+    radial-gradient(ellipse at 78% 0%, rgb(125 35 53 / 22%), transparent 38rem),
+    linear-gradient(180deg, #10131d 0%, #090b11 28rem, #090b11 100%);
+  padding: clamp(1.5rem, 4vw, 3.5rem) 0 4rem;
+}
+
+.c9plus-home {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 3.5rem);
+}
+
+.c9plus-home__intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(260px, 34vw, 440px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(2rem, 6vw, 5rem);
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(100deg, rgb(7 9 15 / 96%) 0%, rgb(7 9 15 / 82%) 48%, rgb(7 9 15 / 30%) 100%),
+    radial-gradient(ellipse at 82% 50%, rgb(199 48 69 / 38%), transparent 42%),
+    linear-gradient(135deg, #222738, #10131d 65%);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 28%);
+}
+
+.c9plus-home__intro::after {
+  content: '+';
+  position: absolute;
+  z-index: -1;
+  right: clamp(1rem, 7vw, 7rem);
+  top: 50%;
+  transform: translateY(-54%);
+  color: rgb(255 255 255 / 5%);
+  font-size: clamp(16rem, 35vw, 32rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.c9plus-home__eyebrow {
+  color: #f1a0a9;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.c9plus-home__intro h2 {
+  max-width: 760px;
+  margin: 1.1rem 0 0.8rem;
+  color: #fff;
+  font-size: clamp(2.4rem, 6vw, 5.25rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.c9plus-home__intro p {
+  max-width: 570px;
+  margin: 0;
+  color: rgb(245 245 247 / 76%);
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  line-height: 1.65;
+}
+
+.c9plus-home__catalogue {
+  padding-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+:host ::ng-deep .c9plus-home__catalogue {
+  color: #f5f5f7;
+}
+
+:host ::ng-deep .c9plus-home__catalogue a {
+  color: inherit;
+}
+
+@media (max-width: 700px) {
+  :host {
+    padding-top: 1rem;
+  }
+
+  .c9plus-home {
+    padding: 0 0.75rem;
+  }
+
+  .c9plus-home__intro {
+    min-height: 300px;
+    border-radius: 0.85rem;
+    padding: 1.5rem;
+  }
+
+  .c9plus-home__intro::after {
+    right: -1rem;
+    top: 70%;
+    font-size: 15rem;
+  }
+}
