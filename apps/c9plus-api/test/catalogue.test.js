@@ -31,7 +31,9 @@ test('catalogue request validates territory, platform and bounded page size', ()
   assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?platform=web')).error)
   assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NGA&platform=web')).error)
   assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=browser')).error)
-  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&limit=1000')).error)\n  assert.equal(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&type=film')).contentType, 'film')\n  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&type=invalid')).error)
+  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&limit=1000')).error)
+  assert.equal(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&type=film')).contentType, 'film')
+  assert.ok(parseCatalogueRequest(new URL('https://api.test/v1/catalogue?territory=NG&platform=web&type=invalid')).error)
 })
 
 test('viewer serialization never exposes internal engine or rights fields', () => {
