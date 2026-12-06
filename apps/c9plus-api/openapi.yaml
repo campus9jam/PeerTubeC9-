@@ -20,6 +20,7 @@ paths:
           description: Service is healthy
   /v1/catalogue:
     get:
+      security: []
       summary: Browse published catalogue
       parameters:
         - in: query
@@ -31,10 +32,6 @@ paths:
           schema:
             type: string
             enum: [film, series, documentary, comedy, live, other]
-        - in: query
-          name: cursor
-          schema:
-            type: string
         - in: query
           name: limit
           schema:
@@ -49,6 +46,7 @@ paths:
           description: Authentication required when personalized fields are requested
   /v1/titles/{titleId}:
     get:
+      security: []
       summary: Get published title details
       parameters:
         - $ref: "#/components/parameters/TitleId"
