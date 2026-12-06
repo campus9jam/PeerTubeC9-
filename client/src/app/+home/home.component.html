@@ -1,6 +1,128 @@
 <h1 class="visually-hidden">{{ instanceName }}</h1>
 
-<div class="margin-content">
-  <my-custom-markup-container [content]="homepageContent"></my-custom-markup-container>
-</div>
+<section class="c9plus-home" aria-labelledby="c9plus-home-title">
+  <div class="c9plus-home__topline">
+    <a class="c9plus-home__brand" routerLink="/home" aria-label="C9+ home">
+      <span class="c9plus-home__brand-mark">C<span>9</span>+</span>
+      <span class="c9plus-home__brand-caption" i18n>THE AFRICAN STREAMING SPACE</span>
+    </a>
 
+    <nav class="c9plus-home__quick-nav" aria-label="C9+ catalogue navigation">
+      <a routerLink="/home" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" i18n>Home</a>
+      <a routerLink="/videos" i18n>Explore</a>
+      <a href="#recently-added" i18n>New & noteworthy</a>
+      <a href="#popular-on-c9" i18n>Popular</a>
+    </nav>
+
+    <a class="c9plus-home__search-link" routerLink="/search" aria-label="Search C9+">
+      <span aria-hidden="true">⌕</span>
+      <span i18n>Search</span>
+    </a>
+  </div>
+
+  <section class="c9plus-hero" aria-labelledby="c9plus-home-title">
+    <div class="c9plus-hero__art" aria-hidden="true">
+      <div class="c9plus-hero__orb c9plus-hero__orb--one"></div>
+      <div class="c9plus-hero__orb c9plus-hero__orb--two"></div>
+      <div class="c9plus-hero__monogram">+</div>
+      <div class="c9plus-hero__grain"></div>
+    </div>
+
+    <div class="c9plus-hero__content">
+      <span class="c9plus-home__eyebrow"><span class="c9plus-home__live-dot"></span><ng-container i18n>MADE OF MANY STORIES</ng-container></span>
+      <h2 id="c9plus-home-title" i18n>Find your next<br /><em>favourite story.</em></h2>
+      <p i18n>From the heart of Africa to every corner of the world. Discover films, series, documentaries and independent voices worth your time.</p>
+      <div class="c9plus-hero__actions">
+        <a class="c9plus-button c9plus-button--primary" routerLink="/videos">
+          <span aria-hidden="true">▶</span>
+          <ng-container i18n>Explore the catalogue</ng-container>
+        </a>
+        <a class="c9plus-button c9plus-button--quiet" href="#recently-added" i18n>See what’s new <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="c9plus-hero__footnote"><span i18n>AFRICAN ORIGINALS</span><span></span><span i18n>GLOBAL PERSPECTIVES</span><span></span><span i18n>ONE COMMUNITY</span></div>
+    </div>
+    <div class="c9plus-hero__side-note" aria-hidden="true">STORIES WITHOUT BORDERS · C9+</div>
+  </section>
+
+  <div class="c9plus-discovery-bar">
+    <div>
+      <span class="c9plus-discovery-bar__label" i18n>YOUR NEXT WATCH STARTS HERE</span>
+      <p i18n>A growing collection. A world of perspectives.</p>
+    </div>
+    <a routerLink="/videos" i18n>Browse all videos <span aria-hidden="true">↗</span></a>
+  </div>
+
+  @if (loadingVideos) {
+    <div class="c9plus-home__loading" role="status">
+      <span class="c9plus-loader" aria-hidden="true"></span>
+      <span i18n>Finding stories for you…</span>
+    </div>
+  } @else {
+    @if (latestVideos.length) {
+      <section class="c9plus-shelf" id="recently-added" aria-labelledby="c9plus-latest-title">
+        <div class="c9plus-shelf__heading">
+          <div>
+            <span class="c9plus-shelf__kicker" i18n>JUST ARRIVED</span>
+            <h2 id="c9plus-latest-title" i18n>Recently added</h2>
+            <p i18n>Fresh stories from across the network.</p>
+          </div>
+          <a routerLink="/videos" i18n>View catalogue <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="c9plus-shelf__grid">
+          @for (video of latestVideos; track video.uuid) {
+            <my-video-miniature
+              [video]="video"
+              [user]="user"
+              [displayOptions]="videoDisplayOptions"
+              [displayVideoActions]="false"
+            ></my-video-miniature>
+          }
+        </div>
+      </section>
+    }
+
+    @if (popularVideos.length) {
+      <section class="c9plus-shelf" id="popular-on-c9" aria-labelledby="c9plus-popular-title">
+        <div class="c9plus-shelf__heading">
+          <div>
+            <span class="c9plus-shelf__kicker" i18n>COMMUNITY FAVOURITES</span>
+            <h2 id="c9plus-popular-title" i18n>Popular on C9+</h2>
+            <p i18n>The videos viewers are watching most.</p>
+          </div>
+          <a routerLink="/videos" i18n>Explore more <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="c9plus-shelf__grid">
+          @for (video of popularVideos; track video.uuid) {
+            <my-video-miniature
+              [video]="video"
+              [user]="user"
+              [displayOptions]="videoDisplayOptions"
+              [displayVideoActions]="false"
+            ></my-video-miniature>
+          }
+        </div>
+      </section>
+    }
+
+    @if (!latestVideos.length && !popularVideos.length) {
+      <div class="c9plus-home__empty">
+        <span class="c9plus-home__empty-mark">C9+</span>
+        <h2 i18n>Your next favourite is on its way.</h2>
+        <p i18n>The catalogue is getting ready. Published videos will appear here.</p>
+        <a class="c9plus-button c9plus-button--primary" routerLink="/videos" i18n>Explore the catalogue</a>
+      </div>
+    }
+  }
+
+  @if (homepageContent) {
+    <section class="c9plus-home__catalogue" aria-label="More from this platform">
+      <my-custom-markup-container [content]="homepageContent"></my-custom-markup-container>
+    </section>
+  }
+
+  <footer class="c9plus-footer">
+    <span class="c9plus-footer__brand">C9<span>+</span></span>
+    <span i18n>Stories worth sharing. Experiences worth remembering.</span>
+    <a routerLink="/about" i18n>About C9+ <span aria-hidden="true">↗</span></a>
+  </footer>
+</section>

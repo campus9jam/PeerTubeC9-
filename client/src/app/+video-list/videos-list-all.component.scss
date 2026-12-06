@@ -1,0 +1,271 @@
+:host {
+  display: block;
+  min-height: 70vh;
+  padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 4vw, 4rem) 4rem;
+  color: #f7f5f2;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgb(184 49 75 / 13%), transparent 32rem),
+    #090a0e;
+}
+
+.c9plus-browse {
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.c9plus-browse__hero {
+  position: relative;
+  display: flex;
+  min-height: 260px;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 4.5rem);
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 1rem;
+  background:
+    linear-gradient(100deg, #17141d 0%, rgb(23 20 29 / 92%) 45%, rgb(23 20 29 / 35%) 100%),
+    radial-gradient(ellipse at 82% 45%, rgb(211 65 89 / 34%), transparent 45%),
+    #17141d;
+}
+
+.c9plus-browse__hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 650px;
+}
+
+.c9plus-browse__eyebrow {
+  color: #ed929d;
+  font-size: 0.64rem;
+  font-weight: 850;
+  letter-spacing: 0.17em;
+}
+
+.c9plus-browse__hero h1 {
+  margin: 0.8rem 0 0.65rem;
+  color: #fff;
+  font-size: clamp(3rem, 7vw, 5.8rem);
+  font-weight: 850;
+  letter-spacing: -0.075em;
+  line-height: 0.95;
+}
+
+.c9plus-browse__hero h1 em {
+  color: #f18a95;
+  font-style: normal;
+}
+
+.c9plus-browse__hero p,
+.c9plus-browse__section-heading p {
+  max-width: 570px;
+  margin: 0;
+  color: #a9a7b0;
+  font-size: 0.94rem;
+  line-height: 1.7;
+}
+
+.c9plus-browse__hero-mark {
+  position: absolute;
+  right: 5%;
+  color: rgb(255 255 255 / 5%);
+  font-size: clamp(10rem, 26vw, 23rem);
+  font-weight: 950;
+  letter-spacing: -0.14em;
+  line-height: 0.8;
+  pointer-events: none;
+}
+
+.c9plus-browse__hero-mark span {
+  color: rgb(240 90 104 / 12%);
+}
+
+.c9plus-browse__shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1.2rem 0 3.4rem;
+}
+
+.c9plus-browse__shortcuts a {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 0.75rem;
+  color: inherit;
+  background: linear-gradient(135deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 2%));
+  text-decoration: none;
+  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.c9plus-browse__shortcuts a:hover {
+  transform: translateY(-2px);
+  border-color: rgb(240 90 104 / 45%);
+  background: rgb(240 90 104 / 7%);
+}
+
+.c9plus-browse__shortcut-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #f18a95;
+  background: rgb(240 90 104 / 12%);
+  font-size: 1.2rem;
+}
+
+.c9plus-browse__shortcuts a > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.c9plus-browse__shortcuts strong {
+  overflow: hidden;
+  color: #f6f3f3;
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c9plus-browse__shortcuts small {
+  color: #92919b;
+  font-size: 0.68rem;
+}
+
+.c9plus-browse__arrow {
+  color: #9c9298;
+  font-size: 0.9rem;
+}
+
+.c9plus-browse__section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.c9plus-browse__section-heading h2 {
+  margin: 0.45rem 0 0.35rem;
+  color: #fff;
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-weight: 820;
+  letter-spacing: -0.055em;
+}
+
+.c9plus-browse__section-heading p {
+  font-size: 0.82rem;
+}
+
+.c9plus-browse__search-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  color: #f2a0a9;
+  font-size: 0.76rem;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.c9plus-browse__search-link:hover {
+  border-color: rgb(240 90 104 / 55%);
+  color: #fff;
+}
+
+.c9plus-browse__search-link span {
+  font-size: 1.25rem;
+}
+
+.c9plus-browse__list {
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 2%);
+}
+
+:host ::ng-deep .c9plus-browse__list .video-miniature {
+  border-radius: 0.6rem;
+}
+
+@media (max-width: 900px) {
+  .c9plus-browse__shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  :host {
+    padding: 0.75rem 0.75rem 3rem;
+  }
+
+  .c9plus-browse__hero {
+    min-height: 240px;
+    padding: 1.5rem;
+  }
+
+  .c9plus-browse__hero h1 {
+    font-size: clamp(3rem, 14vw, 4.5rem);
+  }
+
+  .c9plus-browse__hero p {
+    max-width: 95%;
+    font-size: 0.85rem;
+  }
+
+  .c9plus-browse__hero-mark {
+    right: -2rem;
+    font-size: 12rem;
+  }
+
+  .c9plus-browse__shortcuts {
+    gap: 0.55rem;
+    margin: 0.8rem 0 2.5rem;
+  }
+
+  .c9plus-browse__shortcuts a {
+    gap: 0.55rem;
+    padding: 0.75rem 0.6rem;
+  }
+
+  .c9plus-browse__shortcut-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .c9plus-browse__shortcuts strong {
+    font-size: 0.69rem;
+  }
+
+  .c9plus-browse__shortcuts small {
+    font-size: 0.62rem;
+  }
+
+  .c9plus-browse__section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .c9plus-browse__list {
+    padding: 0.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c9plus-browse__shortcuts a {
+    transition: none;
+  }
+}
