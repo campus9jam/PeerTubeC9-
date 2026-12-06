@@ -829,8 +829,8 @@ grant select on public.c9plus_workspaces, public.c9plus_titles,
 
 -- Privileged trigger helpers remain in the non-exposed private schema.
 revoke all on function private.c9plus_set_updated_at() from public, anon, authenticated, service_role;
-revoke all on function private.c9plus_guard_title_status() from public, anon, authenticated;
-revoke all on function private.c9plus_audit_rights_change() from public, anon, authenticated;
-revoke all on function private.c9plus_audit_title_status() from public, anon, authenticated;
+revoke all on function private.c9plus_guard_title_status() from public, anon, authenticated, service_role;
+revoke all on function private.c9plus_audit_rights_change() from public, anon, authenticated, service_role;
+revoke all on function private.c9plus_audit_title_status() from public, anon, authenticated, service_role;
 
 -- No direct client policies are created for c9plus_playback_sessions.
