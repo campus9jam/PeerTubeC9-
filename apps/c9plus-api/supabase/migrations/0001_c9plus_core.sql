@@ -430,6 +430,7 @@ with check (
       and m.user_id = (select auth.uid())
       and m.role = 'partner'
       and m.partner_id = provider_id
+      and t.primary_provider_id = provider_id
       and provider_id is not null
   )
 );
