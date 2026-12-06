@@ -1,6 +1,15 @@
 <h1 class="visually-hidden">{{ instanceName }}</h1>
 
-<div class="margin-content">
-  <my-custom-markup-container [content]="homepageContent"></my-custom-markup-container>
-</div>
+<section class="c9plus-home" aria-labelledby="c9plus-home-title">
+  <div class="c9plus-home__intro">
+    <span class="c9plus-home__eyebrow" i18n>C9+ · AFRICAN STORIES</span>
+    <h2 id="c9plus-home-title" i18n>Stories worth staying in for.</h2>
+    <p i18n>Discover films, series, documentaries and independent voices from Africa and beyond.</p>
+  </div>
 
+  @if (homepageContent) {
+    <div class="c9plus-home__catalogue">
+      <my-custom-markup-container [content]="homepageContent"></my-custom-markup-container>
+    </div>
+  }
+</section>
