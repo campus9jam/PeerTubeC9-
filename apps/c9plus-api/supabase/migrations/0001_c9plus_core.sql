@@ -339,7 +339,7 @@ set search_path = ''
 as $c9plus$
 begin
   if new.status is distinct from old.status then
-    if current_user not in ('postgres', 'service_role') then
+    if coalesce(current_setting('c9plus.workflow_command', true), '') <> 'on' and coalesce(auth.role(), '') <> 'service_role' then
       raise exception 'title status changes must use trusted C9+ workflow operations' using errcode = '42501';
     end if;
 
@@ -678,6 +678,8 @@ begin
       decided_at = now()
   where id = target_review_id
   returning * into review_row;
+
+  perform set_config('c9plus.workflow_command', 'on', true);
 
   if new_decision = 'approved' then
     update public.c9plus_titles
