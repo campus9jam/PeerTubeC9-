@@ -12,6 +12,8 @@ import { fetchCatalogue } from './catalogue-client.js'
   const config = window.C9PLUS_CONFIG || {}
   let cards = [...document.querySelectorAll('.poster-card')]
   let activeFilter = 'All'
+  let catalogueEmpty = false
+  let catalogueFailed = false
   let toastTimer
 
   function showToast(message) {
@@ -118,6 +120,10 @@ import { fetchCatalogue } from './catalogue-client.js'
     count.textContent = String(visible).padStart(2, '0') + ' STORIES'
     empty.hidden = visible !== 0
     grid.hidden = visible === 0
+    if (visible === 0 && !catalogueFailed && !catalogueEmpty) {
+      empty.querySelector('h3').textContent = 'No stories found'
+      empty.querySelector('p').textContent = 'Try another title or choose a different collection.'
+    }
   }
 
   async function loadLiveCatalogue() {
@@ -128,6 +134,8 @@ import { fetchCatalogue } from './catalogue-client.js'
     empty.hidden = true
     try {
       const items = await fetchCatalogue(config)
+      catalogueFailed = false
+      catalogueEmpty = items.length === 0
       grid.replaceChildren(...items.map(createApiCard))
       bindCardActions()
       catalogueStatus.textContent = `Showing titles licensed for ${String(config.territory).toUpperCase()} · ${String(config.platform).toUpperCase()}`
@@ -137,6 +145,8 @@ import { fetchCatalogue } from './catalogue-client.js'
       }
       filterCards(searchInput.value)
     } catch {
+      catalogueFailed = true
+      catalogueEmpty = false
       grid.replaceChildren()
       cards = []
       grid.hidden = true
