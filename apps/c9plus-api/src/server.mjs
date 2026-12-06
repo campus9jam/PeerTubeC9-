@@ -43,7 +43,8 @@ async function loadAvailableTitles(client, { territory, platform, contentType, l
     .order('published_at', { ascending: false })
     .limit(limit)
 
-  if (titleId) titleQuery = titleQuery.eq('id', titleId)\n  if (contentType) titleQuery = titleQuery.eq('content_type', contentType)
+  if (titleId) titleQuery = titleQuery.eq('id', titleId)
+  if (contentType) titleQuery = titleQuery.eq('content_type', contentType)
   const { data: titles, error: titleError } = await titleQuery
   if (titleError) throw titleError
   if (!titles?.length) return []
