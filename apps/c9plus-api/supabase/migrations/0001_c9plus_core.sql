@@ -572,7 +572,7 @@ using (exists (
 with check (exists (
   select 1 from public.c9plus_titles t where t.id = title_id
     and public.c9plus_has_workspace_role(t.workspace_id, array['owner','admin','rights_manager']::public.c9plus_member_role[])
-));
+) and (published_by is null or published_by = (select auth.uid())));
 
 create policy c9plus_reviews_internal_read on public.c9plus_editorial_reviews
 for select to authenticated
