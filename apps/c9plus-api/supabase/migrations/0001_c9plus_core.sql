@@ -229,6 +229,62 @@ create table public.c9plus_audit_logs (
 );
 create index c9plus_audit_workspace_time_idx on public.c9plus_audit_logs(workspace_id, created_at desc);
 
+create or replace function public.c9plus_audit_rights_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $c9plus$
+declare
+  target_workspace_id uuid;
+begin
+  select t.workspace_id into target_workspace_id
+  from public.c9plus_titles t where t.id = new.title_id;
+  insert into public.c9plus_audit_logs (
+    workspace_id, actor_user_id, action, entity_type, entity_id, details
+  ) values (
+    target_workspace_id, auth.uid(),
+    case when tg_op = 'INSERT' then 'rights.created' else 'rights.updated' end,
+    'rights', new.id,
+    jsonb_build_object(
+      'verified', new.verified_at is not null,
+      'territory_codes', new.territory_codes,
+      'platforms', new.platforms,
+      'starts_at', new.starts_at,
+      'ends_at', new.ends_at
+    )
+  );
+  return new;
+end;
+$c9plus$;
+
+create trigger c9plus_rights_audit
+after insert or update on public.c9plus_rights
+for each row execute function public.c9plus_audit_rights_change();
+
+create or replace function public.c9plus_audit_title_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $c9plus$
+begin
+  insert into public.c9plus_audit_logs (
+    workspace_id, actor_user_id, action, entity_type, entity_id, details
+  ) values (
+    new.workspace_id, auth.uid(), 'title.status_changed',
+    'title', new.id,
+    jsonb_build_object('from', old.status, 'to', new.status)
+  );
+  return new;
+end;
+$c9plus$;
+
+create trigger c9plus_title_status_audit
+after update of status on public.c9plus_titles
+for each row when (old.status is distinct from new.status)
+execute function public.c9plus_audit_title_status();
+
 create or replace function public.c9plus_has_workspace_role(
   target_workspace_id uuid,
   allowed_roles public.c9plus_member_role[] default null
@@ -366,6 +422,7 @@ create policy c9plus_titles_staff_insert on public.c9plus_titles
 for insert to authenticated with check (
   public.c9plus_has_workspace_role(workspace_id, array['owner','admin','editor']::public.c9plus_member_role[])
   and created_by = (select auth.uid())
+  and status = 'draft'
 );
 create policy c9plus_titles_staff_update on public.c9plus_titles
 for update to authenticated
