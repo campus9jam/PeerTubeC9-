@@ -643,6 +643,7 @@ declare
   current_user_id uuid := auth.uid();
   review_row public.c9plus_editorial_reviews;
   title_workspace_id uuid;
+  title_status public.c9plus_title_status;
 begin
   if current_user_id is null then
     raise exception 'authentication required' using errcode = '28000';
@@ -662,9 +663,13 @@ begin
     raise exception 'review is no longer pending' using errcode = '40001';
   end if;
 
-  select t.workspace_id into title_workspace_id
+  select t.workspace_id, t.status into title_workspace_id, title_status
   from public.c9plus_titles t
   where t.id = review_row.title_id;
+
+  if title_status <> 'editorial_review' then
+    raise exception 'title must be in editorial review before a decision is recorded' using errcode = '23514';
+  end if;
 
   if not exists (
     select 1 from public.c9plus_memberships m
