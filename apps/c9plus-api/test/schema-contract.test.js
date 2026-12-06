@@ -40,11 +40,13 @@ test('role boundaries and human editorial decisions are explicit', () => {
 })
 
 test('API contract includes playback and editorial controls', () => {
-  for (const path of ['/v1/catalogue:', '/v1/playback/sessions:', '/v1/studio/reviews/{reviewId}/decision:']) {
+  for (const path of ['/v1/catalogue:', '/v1/titles/{titleId}:', '/ready:']) {
     assert.ok(openapi.includes(path), `missing API path ${path}`)
   }
-  assert.ok(openapi.includes('concurrency'))
-  assert.ok(openapi.includes('PeerTube admin token'))
+  assert.ok(openapi.includes('verified rights'))
+  assert.ok(openapi.includes('territory'))
+  assert.ok(openapi.includes('platform'))
+  assert.ok(!openapi.includes('playback/sessions'))
 })
 
 test('migration is gated from production until project verification', () => {
