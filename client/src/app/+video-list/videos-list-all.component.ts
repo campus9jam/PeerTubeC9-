@@ -10,6 +10,7 @@ import { Subscription } from 'rxjs'
 
 @Component({
   templateUrl: './videos-list-all.component.html',
+  styleUrls: [ './videos-list-all.component.scss' ],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     VideosListComponent
