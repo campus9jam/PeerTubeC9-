@@ -15,7 +15,6 @@ This directory establishes the business-data migration and API contract for the 
 cd apps/c9plus-api
 cp .env.example .env
 # Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and allowed browser origins.
-npm install
 npm start
 ```
 
@@ -24,7 +23,7 @@ npm start
 - `GET /v1/catalogue?territory=NG&platform=web&limit=20` returns only published titles with a matching active availability window and verified active rights.
 - `GET /v1/titles/{uuid}?territory=NG&platform=web` returns one viewer-safe title if currently available.
 
-The first API slice is intentionally read-only. It does not return PeerTube asset IDs, playback URLs, license evidence, service credentials or entitlement claims. The server uses the service-role key only on the server and filters catalogue results by territory, platform, verification and time windows. Configure exact CORS origins; do not use a wildcard in production.
+The first API slice is intentionally read-only. It does not return PeerTube asset IDs, playback URLs, license evidence, service credentials or entitlement claims. The server uses native Node fetch against the Supabase Data API with the service-role key only on the server, and filters catalogue results by territory, platform, verification and time windows. Configure the `public` schema in Data API settings and keep exact CORS origins; do not use a wildcard in production.
 
 ## Migration
 
