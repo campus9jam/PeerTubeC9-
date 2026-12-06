@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const sql = await readFile(new URL('../supabase/migrations/0001_c9plus_core.sql', import.meta.url), 'utf8')
+const sql = await readFile(new URL('../schema/c9plus_core_proposal.sql', import.meta.url), 'utf8')
 const openapi = await readFile(new URL('../openapi.yaml', import.meta.url), 'utf8')
 const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8')
 
