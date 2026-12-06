@@ -32,9 +32,9 @@ Review `supabase/migrations/0001_c9plus_core.sql` with the database owner, take 
 
 The migration includes workspaces, memberships, profiles, titles, seasons, episodes, providers, media asset references, rights, availability, editorial reviews, viewer watchlists/history, playback session records and audit logs. Row-level security is enabled on all tables. Playback session records intentionally have no browser-role policy.
 
-## API service implementation gates
+## Production integration gates
 
-Before wiring a live API:
+Before extending this read-only service into authenticated Studio and Viewer workflows:
 1. Verify the actual Supabase project URL, project ref, auth issuer and current schema with the project owner.
 2. Use a server-side Supabase client only for privileged operations; validate the caller JWT on every request.
 3. Derive workspace roles from database memberships, never from client-supplied role claims.
